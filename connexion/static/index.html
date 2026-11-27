@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="connexion — личное пространство репетитора и ученика. Вход и регистрация.">
+  <title>connexion — пространство для занятий</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/motion.css">
+  <script src="/static/app.js" defer></script>
+  <script src="/static/motion.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a id="brand-link" class="brand" href="/" aria-label="connexion — на главную"><svg width="27" height="27" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M21 6a10 10 0 1 0 0 16" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>connexion<span class="brand-dot">.</span></span></a>
+    <span class="header-description">Пространство для занятий</span>
+    <button type="button" class="quiet-button" id="about-open">О платформе</button>
+  </header>
+
+  <main id="auth-screen" class="auth-layout">
+    <section class="intro" aria-labelledby="hero-title">
+      <div class="intro-copy"><p class="eyebrow">Для репетиторов и их учеников</p>
+      <h1 id="hero-title"><span class="hero-line"><span>Больше внимания.</span></span><span class="hero-line"><span>Каждому ученику.</span></span></h1>
+      <p class="intro-description">Всё, что связывает вас между занятиями.<br class="desktop-break"> Расписание, задания и общение — в одном месте.</p></div>
+      <div class="preview-stage"><div class="study-preview" aria-label="Иллюстрация организации учебного дня">
+        <div class="preview-top"><span>В ритме обучения</span><span class="preview-caption">Пример учебного дня</span></div>
+        <div class="lesson-instrument">
+          <div class="dial" aria-hidden="true"><svg viewBox="0 0 220 220"><circle class="dial-track" cx="110" cy="110" r="95"/><circle class="dial-progress" cx="110" cy="110" r="95"/><path d="M110 20v8M200 110h-8M110 200v-8M20 110h8" stroke="#86868b" stroke-width="2"/></svg><div class="dial-content"><span class="dial-number">60<span>мин</span></span><span class="dial-label">Время для главного</span></div></div>
+          <div class="lesson-details"><span class="lesson-category">Следующее занятие</span><h2>Математика</h2><p>Индивидуально. В вашем темпе.</p><div class="lesson-time"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/></svg>16:00 — 17:00</div></div>
+        </div>
+        <div class="preview-bottom"><span><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="3"/><path d="M6 2v4M14 2v4M3 9h14"/></svg>Занятия</span><span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3h8l3 3v11H3V3h3M6 9h8M6 13h5"/></svg>Задания</span><span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 9a7 6 0 0 1-7 6H6l-3 2V9a7 6 0 0 1 14 0Z"/><path d="M6 9h8"/></svg>Общение</span></div>
+      </div></div>
+      <p class="intro-note">Ваши ученики. Ваш подход. Ваше пространство.</p>
+    </section>
+
+    <section class="auth-card" aria-labelledby="form-title">
+      <div class="auth-tabs" role="tablist" aria-label="Вход или регистрация"><button id="login-tab" role="tab" aria-selected="true" aria-controls="auth-form" type="button">Вход</button><button id="register-tab" role="tab" aria-selected="false" aria-controls="auth-form" type="button">Регистрация</button></div>
+      <div class="form-heading"><div class="mini-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></div><h2 id="form-title">С возвращением.</h2><p id="form-subtitle">Войдите, чтобы продолжить обучение.</p></div>
+      <form id="auth-form">
+        <fieldset id="registration-fields" hidden>
+          <legend class="sr-only">Регистрация</legend>
+          <div class="field"><label for="name">Как вас зовут</label><input id="name" name="name" autocomplete="name" minlength="2" maxlength="80" placeholder="Имя и фамилия" disabled></div>
+          <div class="field"><span id="role-label" class="field-label">Я на платформе</span><div class="role-picker" role="group" aria-labelledby="role-label"><button type="button" data-role="tutor" aria-pressed="true">Репетитор</button><button type="button" data-role="student" aria-pressed="false">Ученик</button></div><p id="invite-hint" class="field-hint" hidden>Для регистрации нужна ссылка от репетитора.</p></div>
+        </fieldset>
+        <div class="field"><label id="login-label" for="login">Логин или электронная почта</label><input id="login" name="login" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="254" placeholder="Например, alex@school.ru" required></div>
+        <div class="field"><label for="password">Пароль</label><div class="password-wrap"><input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" placeholder="Введите пароль" required><button type="button" id="show-password" class="password-toggle" aria-label="Показать пароль" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div><p id="password-hint" class="field-hint" hidden>Не менее 12 символов. Можно использовать пробелы.</p></div>
+        <label class="remember"><input id="remember" name="remember" type="checkbox"><span>Запомнить меня на этом устройстве</span></label>
+        <p id="form-error" class="message error" role="alert" hidden></p>
+        <button class="primary-button submit-button" id="submit" type="submit">Войти в аккаунт</button>
+      </form>
+      <p id="signup-note" class="signup-note">Впервые здесь? <button type="button" id="signup-link">Создать аккаунт</button></p>
+      <div class="security-note"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 3 5v5c0 4 7 8 7 8s7-4 7-8V5l-7-3Z"/><path d="m6.5 10 2.5 2.5 4.5-5"/></svg><span>Личное пространство.<br>Доступ только у вас и ваших участников.</span></div>
+    </section>
+  </main>
+
+  <main id="verification-screen" class="verification-layout" hidden>
+    <section class="verification-card" aria-labelledby="verification-title">
+      <svg class="mail-symbol" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="5" y="10" width="38" height="28" rx="7"/><path d="m7 14 17 13 17-13"/></svg>
+      <h1 id="verification-title">Подтвердите почту.</h1>
+      <p id="verification-description" class="muted"></p>
+      <p id="verification-address" class="verification-address" hidden></p>
+      <div id="verification-pending" hidden>
+        <form id="verification-email-form" hidden>
+          <div class="field"><label for="verification-email">Электронная почта</label><input id="verification-email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="name@example.com" required></div>
+          <button type="submit" class="primary-button">Отправить письмо</button>
+        </form>
+        <button type="button" id="verification-resend" class="primary-button">Отправить повторно</button>
+        <button type="button" id="verification-change" class="quiet-button">Изменить адрес</button>
+        <p class="field-hint" id="verification-cooldown" role="status" hidden></p>
+        <p class="verification-preview" id="verification-preview" hidden>В локальном режиме письмо появится в <a id="verification-mailbox" href="http://localhost:8025" target="_blank" rel="noopener noreferrer">тестовом почтовом ящике</a>.</p>
+        <button type="button" id="verification-logout" class="secondary-button">Выйти и вернуться ко входу</button>
+      </div>
+      <div id="verification-confirm" hidden><button type="button" id="verification-confirm-button" class="primary-button">Подтвердить адрес</button></div>
+      <p id="verification-message" class="message" role="status" hidden></p>
+      <button type="button" id="verification-back" class="secondary-button" hidden>Перейти ко входу</button>
+    </section>
+  </main>
+
+  <main id="account-screen" class="account-layout" hidden>
+    <div class="account-heading"><div><p class="eyebrow" id="account-role"></p><h1 id="greeting"></h1><p class="intro-description">Вы в своём пространстве.</p></div><button class="secondary-button" id="logout" type="button">Выйти</button></div>
+    <div class="account-grid"><section class="account-card"><h2>Мой профиль</h2><p class="muted" id="account-login"></p><p class="field-hint" id="account-email"></p><form id="profile-form"><div class="field"><label for="profile-name">Имя и фамилия</label><input id="profile-name" minlength="2" maxlength="80" autocomplete="name" required></div><button class="primary-button" type="submit">Сохранить изменения</button></form><p class="message" id="profile-message" role="status" hidden></p></section>
+    <section class="account-card"><h2 id="connections-title">Мои ученики</h2><div id="connections-list"></div><div id="invitation-controls"><button class="primary-button" type="button" id="create-invitation">Пригласить ученика</button><div id="invite-result" hidden><label for="invitation-url" class="field-label">Одноразовая ссылка на 7 дней</label><input id="invitation-url" readonly><button class="secondary-button" id="copy-invitation" type="button">Скопировать ссылку</button></div><p class="message" id="invite-message" role="status" hidden></p></div></section>
+    <section class="account-card"><h2>Безопасность</h2><p class="muted">После смены пароля остальные устройства выйдут из аккаунта.</p><form id="password-form"><div class="field"><label for="current-password">Текущий пароль</label><input id="current-password" type="password" autocomplete="current-password" maxlength="128" required></div><div class="field"><label for="new-password">Новый пароль</label><input id="new-password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><p class="field-hint">Не менее 12 символов</p></div><button class="secondary-button" type="submit">Изменить пароль</button></form><p class="message" id="password-message" role="status" hidden></p></section></div>
+  </main>
+
+  <footer class="footer"><span>© <span id="year">2026</span> connexion</span><span>Учиться. Встречаться. Быть на связи.</span><button class="quiet-button" type="button" id="privacy-open">Конфиденциальность</button></footer>
+  <dialog id="info-dialog"><button class="dialog-close" type="button" id="dialog-close" aria-label="Закрыть">×</button><h2 id="dialog-title"></h2><p id="dialog-text"></p></dialog>
+</body>
+</html>

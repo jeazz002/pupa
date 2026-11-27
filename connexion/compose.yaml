@@ -1,0 +1,26 @@
+name: kontakt-tutor
+services:
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    environment:
+      MP_MAX_MESSAGES: 100
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: tutor
+      POSTGRES_USER: tutor_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/setup_env.py first}
+    ports:
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - tutor_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tutor_owner -d tutor"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  tutor_pg:

@@ -1,0 +1,13 @@
+*
+!requirements.lock
+!app/
+!app/**
+!static/
+!static/**
+!migrations/
+!migrations/**
+!scripts/
+!scripts/migrate.py
+!scripts/start_server.py
+**/__pycache__
+**/*.pyc

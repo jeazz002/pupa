@@ -1,0 +1,23 @@
+# Local environments and credentials
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+*.pem
+*.key
+*.p12
+*.pfx
+# Runtime data and generated artifacts
+.runtime/
+*.log
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.backup
+__pycache__/
+.pytest_cache/
+*.pyc
+.DS_Store
+outputs/

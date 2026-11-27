@@ -1,0 +1,157 @@
+/* A brief reveal on a black stage; forms remain immediately interactive. */
+:root {
+  --motion-out: cubic-bezier(.16, 1, .3, 1);
+  --motion-soft: cubic-bezier(.22, .61, .36, 1);
+}
+
+.topbar { position: relative; border-bottom-color: transparent; }
+.topbar::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: #29292c;
+  transform-origin: left;
+  pointer-events: none;
+  animation: connexion-line 1.1s var(--motion-out) both;
+}
+.brand svg { overflow: visible; }
+.brand svg path {
+  stroke-dasharray: 65;
+  animation: connexion-mark 1.15s var(--motion-out) both;
+}
+.hero-line {
+  display: block;
+  overflow: clip;
+  padding-bottom: .13em;
+  margin-bottom: -.13em;
+  perspective: 700px;
+}
+.hero-line > span {
+  display: block;
+  transform-origin: center bottom;
+  animation: connexion-headline 1.15s var(--motion-out) both;
+  animation-delay: .12s;
+}
+.hero-line:nth-child(2) > span { animation-delay: .26s; }
+.intro .eyebrow { animation: connexion-arrive .8s var(--motion-out) .04s both; }
+.intro-description { animation: connexion-arrive 1s var(--motion-out) .38s both; }
+.auth-card { animation: connexion-arrive 1.05s var(--motion-out) .18s both; }
+.intro-note { animation: connexion-arrive 1s var(--motion-out) .7s both; }
+
+.preview-stage {
+  margin-top: 40px;
+  max-width: 550px;
+  perspective: 1000px;
+  animation: connexion-stage 1.3s var(--motion-out) .28s both;
+}
+.study-preview {
+  position: relative;
+  margin-top: 0;
+  border: 1px solid #29292c;
+  transform-origin: center;
+  backface-visibility: hidden;
+}
+.study-preview::before, .study-preview::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.study-preview::before {
+  z-index: 1;
+  inset: -35% -60%;
+  background: linear-gradient(112deg, transparent 40%, rgb(255 255 255 / .035) 47%, rgb(211 228 255 / .13) 50%, transparent 56%);
+  opacity: 0;
+  animation: connexion-sweep 2.4s var(--motion-soft) .45s both;
+}
+.study-preview::after {
+  top: 0;
+  left: 0;
+  width: 55%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #b5cce9, #fff, transparent);
+  opacity: 0;
+  animation: connexion-edge 2.4s var(--motion-soft) .4s both;
+}
+.dial-progress {
+  transform-origin: 110px 110px;
+  animation: connexion-dial 1.9s var(--motion-out) .5s both;
+}
+.lesson-details { animation: connexion-arrive .95s var(--motion-out) .58s both; }
+.preview-bottom { animation: connexion-arrive .95s var(--motion-out) .72s both; }
+
+.auth-card, .account-card, .verification-card {
+  transition: border-color .35s var(--motion-soft);
+}
+.auth-card:focus-within, .verification-card:focus-within { border-color: #536781; }
+.primary-button, .secondary-button, .auth-tabs button, .role-picker > button {
+  transition: transform .22s var(--motion-out), background-color .22s ease, color .22s ease, border-color .22s ease;
+}
+.primary-button:active:not(:disabled), .secondary-button:active:not(:disabled) {
+  transform: scale(.98);
+}
+.primary-button { position: relative; overflow: hidden; isolation: isolate; }
+.primary-button::after {
+  content: "";
+  position: absolute;
+  inset: -100% -60%;
+  background: linear-gradient(110deg, transparent 42%, rgb(255 255 255 / .18) 50%, transparent 58%);
+  pointer-events: none;
+  transform: translateX(-70%);
+  opacity: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .primary-button:hover:not(:disabled)::after { animation: connexion-button .75s var(--motion-soft); }
+}
+@media (max-width: 850px) {
+  .preview-stage { display: none; }
+  .auth-card { animation-delay: .1s; animation-duration: .7s; }
+  .hero-line > span { animation-duration: .8s; }
+  .hero-line:nth-child(2) > span { animation-delay: .18s; }
+}
+
+@keyframes connexion-headline {
+  from { opacity: 0; transform: translate3d(0, 110%, 0) rotateX(16deg); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) rotateX(0); }
+}
+@keyframes connexion-arrive {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes connexion-stage {
+  from { opacity: 0; transform: translate3d(0, 26px, 0) rotateX(7deg) scale(.975); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) rotateX(0) scale(1); }
+}
+@keyframes connexion-sweep {
+  0% { opacity: 0; transform: translate3d(-38%, 0, 0); }
+  20% { opacity: 1; }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(38%, 0, 0); }
+}
+@keyframes connexion-edge {
+  0% { opacity: 0; transform: translateX(-100%); }
+  25%, 70% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(240%); }
+}
+@keyframes connexion-dial {
+  from { opacity: .2; stroke-dashoffset: 450; transform: rotate(-12deg); }
+  to { opacity: 1; stroke-dashoffset: 0; transform: rotate(0); }
+}
+@keyframes connexion-mark {
+  from { stroke-dashoffset: 65; opacity: .2; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes connexion-line {
+  from { transform: scaleX(0); opacity: .2; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+@keyframes connexion-button {
+  0% { opacity: 0; transform: translateX(-60%); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(60%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .hero-line { perspective: none; }
+  .primary-button:active:not(:disabled), .secondary-button:active:not(:disabled) { transform: none; }
+}
