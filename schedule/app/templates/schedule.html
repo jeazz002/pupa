@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Расписание · connexion</title>
+    <link rel="stylesheet" href="/static/schedule.css?v=calendar">
+    <script type="module" src="/static/schedule.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-content">
+        <div class="brand">
+          <svg width="27" height="27" viewBox="0 0 28 28" aria-hidden="true">
+            <path d="M21 6a10 10 0 1 0 0 16" fill="none" stroke="currentColor"
+              stroke-width="2.8" stroke-linecap="round"/>
+          </svg>
+          <span>connexion<span class="brand-dot">.</span></span>
+        </div>
+        <span class="header-description">Пространство для занятий</span>
+      </div>
+    </header>
+
+    <main>
+      <div class="schedule-heading">
+        <h1>Расписание</h1>
+        <div class="schedule-views" role="group" aria-label="Вид расписания">
+          <button type="button" id="calendar-view" aria-controls="calendar-panel" aria-pressed="true">Календарь</button>
+          <button type="button" id="list-view" aria-controls="lessons" aria-pressed="false">Список</button>
+        </div>
+      </div>
+      <div class="schedule-layout calendar-mode">
+        <section class="card" aria-labelledby="lessons-heading">
+          <h2 id="lessons-heading" tabindex="-1">Занятия</h2>
+          <p id="list-status" class="muted list-message" role="status">Загружаем расписание…</p>
+          <div id="list-error" hidden>
+            <p class="error list-message" role="alert">Не удалось загрузить расписание.</p>
+            <button type="button" class="secondary-button" id="retry">Повторить</button>
+          </div>
+          <div id="calendar-panel">
+            <div class="calendar-toolbar">
+              <h3 id="calendar-month" aria-live="polite"></h3>
+              <div class="calendar-nav" role="group" aria-label="Месяц">
+                <button class="secondary-button" type="button" id="previous-month" aria-label="Предыдущий месяц">Назад</button>
+                <button class="secondary-button" type="button" id="current-month">Сегодня</button>
+                <button class="secondary-button" type="button" id="next-month" aria-label="Следующий месяц">Вперёд</button>
+              </div>
+            </div>
+            <table class="month-grid" aria-labelledby="calendar-month">
+              <thead>
+                <tr>
+                  <th scope="col" aria-label="Понедельник">Пн</th>
+                  <th scope="col" aria-label="Вторник">Вт</th>
+                  <th scope="col" aria-label="Среда">Ср</th>
+                  <th scope="col" aria-label="Четверг">Чт</th>
+                  <th scope="col" aria-label="Пятница">Пт</th>
+                  <th scope="col" aria-label="Суббота">Сб</th>
+                  <th scope="col" aria-label="Воскресенье">Вс</th>
+                </tr>
+              </thead>
+              <tbody id="calendar-days"></tbody>
+            </table>
+          </div>
+          <ul id="lessons" class="lessons" aria-label="Список занятий" hidden></ul>
+        </section>
+
+        <section class="card" aria-labelledby="create-heading">
+          <h2 id="create-heading">Новое занятие</h2>
+          <form id="lesson-form">
+            <div class="field">
+              <label for="subject">Предмет</label>
+              <input id="subject" name="subject" type="text" required>
+            </div>
+            <div class="field">
+              <label for="student-name">Имя ученика</label>
+              <input id="student-name" name="student_name" type="text" required>
+            </div>
+            <div class="date-fields">
+              <div class="field">
+                <label for="date">Дата</label>
+                <input id="date" name="date" type="date" required>
+              </div>
+              <div class="field">
+                <label for="time">Время</label>
+                <input id="time" name="time" type="time" required>
+              </div>
+            </div>
+            <div class="field">
+              <label for="duration">Продолжительность, мин</label>
+              <input id="duration" name="duration_minutes" type="number" min="15" max="240"
+                step="1" value="60" required>
+            </div>
+            <button type="submit" class="primary-button">Добавить занятие</button>
+            <p id="form-error" class="error" role="alert" hidden></p>
+            <p id="form-status" class="muted" role="status" hidden></p>
+          </form>
+        </section>
+      </div>
+      <noscript>Для просмотра расписания и добавления занятий включите JavaScript.</noscript>
+    </main>
+
+    <template id="lesson-row">
+      <li class="lesson">
+        <div class="lesson-details">
+          <h3></h3>
+          <p class="muted lesson-student"></p>
+          <p class="lesson-status" hidden>Отменено</p>
+        </div>
+        <div class="lesson-side">
+          <time></time>
+          <button type="button" class="details-button">Подробнее</button>
+        </div>
+      </li>
+    </template>
+
+    <dialog id="calendar-day-dialog" aria-labelledby="calendar-day-heading">
+      <h2 id="calendar-day-heading"></h2>
+      <ul id="calendar-day-lessons" class="calendar-day-lessons" aria-label="Занятия на выбранную дату"></ul>
+      <div class="dialog-actions dialog-feedback">
+        <button type="button" class="primary-button" id="calendar-add-lesson">Добавить занятие</button>
+        <button type="button" class="secondary-button" id="calendar-close-day">Закрыть</button>
+      </div>
+    </dialog>
+
+    <dialog id="lesson-dialog" aria-labelledby="dialog-heading">
+      <h2 id="dialog-heading">Детали занятия</h2>
+      <section id="lesson-summary">
+        <dl class="lesson-summary">
+          <div><dt>Предмет</dt><dd data-field="subject"></dd></div>
+          <div><dt>Имя ученика</dt><dd data-field="student_name"></dd></div>
+          <div><dt>Дата</dt><dd data-field="date"></dd></div>
+          <div><dt>Время</dt><dd data-field="time"></dd></div>
+          <div><dt>Продолжительность</dt><dd data-field="duration_minutes"></dd></div>
+          <div><dt>Статус</dt><dd data-field="status"></dd></div>
+        </dl>
+        <div class="dialog-actions">
+          <button type="button" class="primary-button" id="edit-lesson">Редактировать</button>
+          <button type="button" class="danger-button" id="cancel-lesson">Отменить занятие</button>
+          <button type="button" class="danger-button" id="delete-lesson">Удалить занятие</button>
+          <button type="button" class="secondary-button" id="close-lesson">Закрыть</button>
+        </div>
+      </section>
+
+      <form id="edit-form" hidden>
+        <div class="field">
+          <label for="edit-subject">Предмет</label>
+          <input id="edit-subject" name="subject" type="text" required>
+        </div>
+        <div class="field">
+          <label for="edit-student-name">Имя ученика</label>
+          <input id="edit-student-name" name="student_name" type="text" required>
+        </div>
+        <div class="date-fields">
+          <div class="field">
+            <label for="edit-date">Дата</label>
+            <input id="edit-date" name="date" type="date" required>
+          </div>
+          <div class="field">
+            <label for="edit-time">Время</label>
+            <input id="edit-time" name="time" type="time" required step="any">
+          </div>
+        </div>
+        <div class="field">
+          <label for="edit-duration">Продолжительность, мин</label>
+          <input id="edit-duration" name="duration_minutes" type="number" min="15" max="240"
+            step="1" required>
+        </div>
+        <div class="dialog-actions">
+          <button type="submit" class="primary-button">Сохранить изменения</button>
+          <button type="button" class="secondary-button" data-back>Назад</button>
+        </div>
+      </form>
+
+      <section id="cancel-confirmation" hidden>
+        <p>Занятие останется в расписании со статусом «Отменено».</p>
+        <div class="dialog-actions">
+          <button type="button" class="danger-button" id="confirm-cancel">Подтвердить отмену</button>
+          <button type="button" class="secondary-button" data-back>Назад</button>
+        </div>
+      </section>
+
+      <p id="dialog-status" class="muted dialog-feedback" role="status" hidden></p>
+      <p id="dialog-error" class="error dialog-feedback" role="alert" hidden></p>
+    </dialog>
+
+    <dialog id="delete-dialog" aria-labelledby="delete-heading" aria-describedby="delete-warning">
+      <h2 id="delete-heading">Удалить занятие?</h2>
+      <p id="delete-warning">Занятие будет удалено без возможности восстановления.</p>
+      <div class="dialog-actions dialog-feedback">
+        <button type="button" class="secondary-button" id="keep-lesson" autofocus>Не удалять</button>
+        <button type="button" class="danger-button" id="confirm-delete">Удалить навсегда</button>
+      </div>
+      <p id="delete-status" class="muted dialog-feedback" role="status" hidden></p>
+      <p id="delete-error" class="error dialog-feedback" role="alert" hidden></p>
+    </dialog>
+  </body>
+</html>
