@@ -1,0 +1,4 @@
+# Only needed to run automatic chat integration tests in a virtual environment.
+fastapi==0.165.0
+httpx==0.28.1
+psycopg[binary]==3.3.9
