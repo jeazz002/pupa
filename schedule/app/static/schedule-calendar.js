@@ -6,6 +6,10 @@ const dayFormat = new Intl.DateTimeFormat("ru-RU", {
 });
 const visibleEventsPerDay = 2;
 
+export function isPast(lesson) {
+  return new Date(lesson.date + "T" + lesson.time).getTime() + lesson.duration_minutes * 60000 <= Date.now();
+}
+
 function todayKey() {
   const now = new Date();
   return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
@@ -25,7 +29,7 @@ function button(className, label, onClick) {
   return element;
 }
 
-export function createScheduleCalendar({ openLesson, createOnDate }) {
+export function createScheduleCalendar({ openLesson, createOnDate, hasHomework }) {
   const monthHeading = document.querySelector("#calendar-month");
   const grid = document.querySelector("#calendar-days");
   const dayDialog = document.querySelector("#calendar-day-dialog");
@@ -43,16 +47,21 @@ export function createScheduleCalendar({ openLesson, createOnDate }) {
       if (fromDayDialog) dayDialog.close();
       openLesson(lesson.id);
     });
+    element.classList.toggle("has-homework", hasHomework(lesson.id));
+    element.classList.toggle("past", isPast(lesson));
     element.dataset.lessonId = lesson.id;
     element.classList.toggle("is-cancelled", isCancelled);
-    element.setAttribute("aria-label", `${time} ${lesson.subject}${isCancelled ? ", отменено" : ""}`);
+    element.setAttribute("aria-label", `${time} ${lesson.subject}, ${lesson.student_name}${hasHomework(lesson.id) ? ", есть ДЗ" : ""}${isCancelled ? ", отменено" : ""}`);
     const clock = document.createElement("time");
     clock.dateTime = lesson.date + "T" + lesson.time;
     clock.textContent = time;
     const subject = document.createElement("span");
     subject.className = "calendar-event-subject";
     subject.textContent = lesson.subject;
-    element.append(clock, subject);
+    const student = document.createElement("span");
+    student.className = "event-name";
+    student.textContent = lesson.student_name;
+    element.append(clock, subject, student);
     if (isCancelled && fromDayDialog) {
       const status = document.createElement("span");
       status.className = "calendar-event-status";
@@ -82,10 +91,11 @@ export function createScheduleCalendar({ openLesson, createOnDate }) {
     cell.dataset.calendarDate = key;
     const dateButton = button("calendar-day", date.getUTCDate(), () => {
       if (lessons.length) openDay(key, label, lessons);
-      else createOnDate(key);
+      else createOnDate?.(key);
     });
+    dateButton.disabled = !lessons.length && !createOnDate;
     dateButton.dataset.date = key;
-    const action = lessons.length ? "Показать занятия" : "Создать занятие";
+    const action = lessons.length ? "Показать занятия" : createOnDate ? "Создать занятие" : "Нет занятий";
     dateButton.setAttribute("aria-label", `${label}. ${action}`);
     if (key === today) dateButton.setAttribute("aria-current", "date");
     cell.classList.toggle("is-empty", lessons.length === 0);
@@ -96,7 +106,7 @@ export function createScheduleCalendar({ openLesson, createOnDate }) {
     events.className = "calendar-events";
     for (const lesson of lessons.slice(0, visibleEventsPerDay)) events.append(eventButton(lesson));
     if (lessons.length > visibleEventsPerDay) {
-      const more = button("calendar-more", `+${lessons.length - visibleEventsPerDay}`, () => {
+      const more = button("calendar-more", `Ещё ${lessons.length - visibleEventsPerDay}`, () => {
         openDay(key, label, lessons);
       });
       more.setAttribute("aria-label", `Все занятия на ${label}, всего ${lessons.length}`);

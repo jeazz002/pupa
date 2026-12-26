@@ -44,6 +44,14 @@ body { line-height: 1.5; }
   color: var(--muted);
   font-size: .9375rem;
 }
+.schedule-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: auto;
+  color: #69b4ff;
+  font-size: .875rem;
+}
 
 main {
   max-width: 1240px;
@@ -84,13 +92,8 @@ h1 {
 
 .schedule-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
 }
-
-.schedule-layout.calendar-mode { grid-template-columns: minmax(0, 1fr); }
-.calendar-mode .card:last-child { width: 100%; max-width: 560px; }
 
 .card {
   min-width: 0;
@@ -137,7 +140,7 @@ h2 {
 
 .month-grid td {
   position: relative;
-  height: 100px;
+  height: 76px;
   padding: 0;
   vertical-align: top;
   border: 1px solid #272729;
@@ -295,7 +298,7 @@ section > .dialog-actions, .dialog-feedback { margin-top: 20px; }
 }
 
 @media (max-width: 600px) {
-  .month-grid td { height: 60px; }
+  .month-grid td { height: 52px; }
   .month-grid .calendar-events { padding-inline: 1px; }
   .month-grid .calendar-event { padding-inline: 0; text-align: center; font-size: .75rem; }
   .calendar-day, .calendar-more { width: 100%; min-width: 0; padding-inline: 0; }
@@ -316,4 +319,18 @@ section > .dialog-actions, .dialog-feedback { margin-top: 20px; }
 @media (orientation: landscape) and (max-height: 500px) {
   .header-content { min-height: 64px; }
   main { padding-block: 24px; }
+}
+
+.header-content { flex-wrap: wrap; gap: 8px 24px; padding-block: 8px; }
+.site-header nav { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
+.site-header nav a, .lesson-homeworks a, #related-lesson {
+  display: inline-flex; align-items: center; min-height: 44px; color: #69b4ff;
+}
+.site-header nav a { padding-inline: 12px; color: var(--muted); text-decoration: none; border-radius: 999px; }
+.site-header nav a[aria-current] { background: var(--control); color: var(--white); }
+.lesson-homeworks { margin-block: 20px; }
+.lesson-homeworks p { color: var(--muted); overflow-wrap: anywhere; }
+.calendar-event.has-homework time::after { content: " ДЗ"; font-size: .68rem; }
+@media (max-width: 520px) {
+  .site-header nav { margin-left: 0; }
 }

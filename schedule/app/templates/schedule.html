@@ -4,34 +4,25 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Расписание · connexion</title>
-    <link rel="stylesheet" href="/static/schedule.css?v=calendar">
+    <link rel="stylesheet" href="/static/schedule.css?v=homework">
+    <link rel="stylesheet" href="/static/workspace.css">
     <script type="module" src="/static/schedule.js"></script>
   </head>
   <body>
-    <header class="site-header">
-      <div class="header-content">
-        <div class="brand">
-          <svg width="27" height="27" viewBox="0 0 28 28" aria-hidden="true">
-            <path d="M21 6a10 10 0 1 0 0 16" fill="none" stroke="currentColor"
-              stroke-width="2.8" stroke-linecap="round"/>
-          </svg>
-          <span>connexion<span class="brand-dot">.</span></span>
-        </div>
-        <span class="header-description">Пространство для занятий</span>
-      </div>
-    </header>
+    <header class="site-header"></header>
 
     <main>
       <div class="schedule-heading">
-        <h1>Расписание</h1>
-        <div class="schedule-views" role="group" aria-label="Вид расписания">
+        <h1 id="lessons-heading" tabindex="-1">Расписание</h1>
+        <div class="view-actions"><div class="schedule-views" role="group" aria-label="Вид расписания">
           <button type="button" id="calendar-view" aria-controls="calendar-panel" aria-pressed="true">Календарь</button>
           <button type="button" id="list-view" aria-controls="lessons" aria-pressed="false">Список</button>
+        </div>
+          <button class="primary-button tutor" id="add-lesson">+ Новое занятие</button>
         </div>
       </div>
       <div class="schedule-layout calendar-mode">
         <section class="card" aria-labelledby="lessons-heading">
-          <h2 id="lessons-heading" tabindex="-1">Занятия</h2>
           <p id="list-status" class="muted list-message" role="status">Загружаем расписание…</p>
           <div id="list-error" hidden>
             <p class="error list-message" role="alert">Не удалось загрузить расписание.</p>
@@ -62,9 +53,11 @@
             </table>
           </div>
           <ul id="lessons" class="lessons" aria-label="Список занятий" hidden></ul>
+          <details id="past" hidden><summary>Прошедшие занятия</summary><ul class="lessons"></ul></details>
         </section>
 
-        <section class="card" aria-labelledby="create-heading">
+      </div>
+      <dialog id="create-lesson" aria-labelledby="create-heading">
           <h2 id="create-heading">Новое занятие</h2>
           <form id="lesson-form">
             <div class="field">
@@ -94,8 +87,8 @@
             <p id="form-error" class="error" role="alert" hidden></p>
             <p id="form-status" class="muted" role="status" hidden></p>
           </form>
-        </section>
-      </div>
+        <button class="secondary-button dialog-feedback" id="dismiss-create">Закрыть</button>
+      </dialog>
       <noscript>Для просмотра расписания и добавления занятий включите JavaScript.</noscript>
     </main>
 
@@ -117,7 +110,7 @@
       <h2 id="calendar-day-heading"></h2>
       <ul id="calendar-day-lessons" class="calendar-day-lessons" aria-label="Занятия на выбранную дату"></ul>
       <div class="dialog-actions dialog-feedback">
-        <button type="button" class="primary-button" id="calendar-add-lesson">Добавить занятие</button>
+        <button type="button" class="primary-button" data-tutor id="calendar-add-lesson">Добавить занятие</button>
         <button type="button" class="secondary-button" id="calendar-close-day">Закрыть</button>
       </div>
     </dialog>
@@ -133,10 +126,15 @@
           <div><dt>Продолжительность</dt><dd data-field="duration_minutes"></dd></div>
           <div><dt>Статус</dt><dd data-field="status"></dd></div>
         </dl>
+        <section class="lesson-homeworks">
+          <h3>Домашние задания</h3>
+          <div id="linked-homeworks"></div>
+          <a data-tutor id="issue-homework">Выдать домашнее задание</a>
+        </section>
         <div class="dialog-actions">
-          <button type="button" class="primary-button" id="edit-lesson">Редактировать</button>
-          <button type="button" class="danger-button" id="cancel-lesson">Отменить занятие</button>
-          <button type="button" class="danger-button" id="delete-lesson">Удалить занятие</button>
+          <button type="button" class="primary-button" data-tutor id="edit-lesson">Редактировать</button>
+          <button type="button" class="danger-button" data-tutor id="cancel-lesson">Отменить занятие</button>
+          <button type="button" class="danger-button" data-tutor id="delete-lesson">Удалить занятие</button>
           <button type="button" class="secondary-button" id="close-lesson">Закрыть</button>
         </div>
       </section>

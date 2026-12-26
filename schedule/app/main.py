@@ -2,7 +2,7 @@ from datetime import date as DateValue, time as TimeValue, timedelta
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Path as ApiPath
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from psycopg.errors import ForeignKeyViolation
@@ -12,36 +12,63 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from .database import SessionLocal
+from .homework import router as homework_router
 from .models import Lesson
 
 app = FastAPI(title="connexion")
 app_directory = Path(__file__).resolve().parent
 app.mount("/static", StaticFiles(directory=app_directory / "static"), name="static")
+app.include_router(homework_router)
 
+LessonId = Annotated[int, ApiPath(gt=0, le=2147483647)]
 DurationMinutes = Annotated[int, Field(ge=15, le=240, strict=True)]
 SCHEDULE_FIELDS = ("date", "time", "duration_minutes")
 
 
-class LessonCreate(BaseModel):
-    subject: str
-    student_name: str
+LessonText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, pattern=r"^[^\x00]+$")]
+
+
+class LessonFields(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    @field_validator("date", "time", mode="before", check_fields=False)
+    @classmethod
+    def validate_local_input(cls, value):
+        if not isinstance(value, (str, DateValue, TimeValue)):
+            raise ValueError("Укажите дату или время строкой.")
+        return value
+
+    @field_validator("time", check_fields=False)
+    @classmethod
+    def local_time(cls, value):
+        if value.tzinfo is not None:
+            raise ValueError("Укажите местное время без часового пояса.")
+        return value
+
+
+class LessonCreate(LessonFields):
+
+    subject: LessonText
+    student_name: LessonText
     date: DateValue
     time: TimeValue
     duration_minutes: DurationMinutes = 60
 
 
-class LessonRead(LessonCreate):
+class LessonRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
+    # Earlier versions accepted empty subjects and names. Keep those rows readable.
     id: int
+    subject: str
+    student_name: str
+    date: DateValue
+    time: TimeValue
+    duration_minutes: int
     status: Literal["scheduled", "cancelled"]
 
 
-LessonText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-
-
-class LessonUpdate(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+class LessonUpdate(LessonFields):
 
     subject: LessonText | None = None
     student_name: LessonText | None = None
@@ -108,6 +135,11 @@ def schedule() -> FileResponse:
     return FileResponse(app_directory / "templates" / "schedule.html")
 
 
+@app.get("/homework", include_in_schema=False)
+def homework_page() -> FileResponse:
+    return FileResponse(app_directory / "templates" / "homework.html")
+
+
 @app.get("/", response_class=HTMLResponse)
 def home() -> str:
     return """<!doctype html>
@@ -119,8 +151,9 @@ def home() -> str:
   </head>
   <body>
     <main>
-      <h1>Мой первый сайт на FastAPI</h1>
-      <p>я измени HTTP</p>
+      <h1>connexion</h1>
+      <a href="/schedule">Расписание</a>
+      <a href="/homework">Домашние задания</a>
     </main>
   </body>
 </html>"""
@@ -135,7 +168,6 @@ def hello() -> dict:
 @app.post("/lessons", status_code=201)
 def create_lesson(lesson: LessonCreate) -> LessonRead:
     new_lesson = Lesson(**lesson.model_dump())
-    new_lesson.time = new_lesson.time.replace(tzinfo=None)
     with SessionLocal() as session:
         lock_schedule(session)
         validate_lesson_slot(session, new_lesson)
@@ -153,10 +185,8 @@ def get_lessons() -> list[LessonRead]:
 
 
 @app.patch("/lessons/{lesson_id}")
-def update_lesson(lesson_id: int, update: LessonUpdate) -> LessonRead:
+def update_lesson(lesson_id: LessonId, update: LessonUpdate) -> LessonRead:
     changes = update.model_dump(exclude_unset=True)
-    if "time" in changes:
-        changes["time"] = changes["time"].replace(tzinfo=None)
     with SessionLocal() as session:
         lock_schedule(session)
         lesson = session.get(Lesson, lesson_id, with_for_update=True)
@@ -181,7 +211,7 @@ def update_lesson(lesson_id: int, update: LessonUpdate) -> LessonRead:
 
 
 @app.delete("/lessons/{lesson_id}", status_code=204, response_class=Response)
-def delete_lesson(lesson_id: int) -> Response:
+def delete_lesson(lesson_id: LessonId) -> Response:
     try:
         with SessionLocal() as session:
             lock_schedule(session)

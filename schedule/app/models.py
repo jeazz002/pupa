@@ -1,7 +1,8 @@
 from datetime import date as DateValue, time as TimeValue
+from datetime import datetime
 
-from sqlalchemy import CheckConstraint, Date, Identity, Integer, Text, Time
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Identity, Integer, Text, Time, UniqueConstraint, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
 
@@ -24,3 +25,46 @@ class Lesson(Base):
     time: Mapped[TimeValue] = mapped_column(Time)
     status: Mapped[str] = mapped_column(Text, server_default="scheduled")
     duration_minutes: Mapped[int] = mapped_column(Integer, server_default="60")
+
+
+class Homework(Base):
+    __tablename__ = "homeworks"
+    __table_args__ = (
+        UniqueConstraint("request_key", name="uq_homeworks_request_key"),
+    )
+
+    request_key: Mapped[str | None] = mapped_column(Text)
+    request_hash: Mapped[str | None] = mapped_column(Text)
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    lesson_id: Mapped[int] = mapped_column(
+        ForeignKey("lessons.id", name="fk_homeworks_lesson_id", ondelete="RESTRICT"),
+        index=True,
+    )
+    title: Mapped[str] = mapped_column(Text)
+    description: Mapped[str] = mapped_column(Text)
+    deadline: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+    attempts: Mapped[list["Submission"]] = relationship(
+        order_by="Submission.id", viewonly=True
+    )
+
+
+class Submission(Base):
+    __tablename__ = "submissions"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('submitted', 'reviewed', 'returned')", name="ck_submissions_status"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    homework_id: Mapped[int] = mapped_column(
+        ForeignKey("homeworks.id", name="fk_submissions_homework_id", ondelete="RESTRICT"), index=True
+    )
+    answer_text: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, server_default="submitted")
+    teacher_comment: Mapped[str | None] = mapped_column(Text)
+    submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

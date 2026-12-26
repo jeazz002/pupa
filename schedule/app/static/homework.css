@@ -1,0 +1,53 @@
+.homework-heading { margin-bottom: 12px; }
+.homework-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding-block: 16px;
+  border-top: 1px solid #222;
+}
+.homework-row:last-child { padding-bottom: 0; }
+.homework-row h3, #homework-detail-title { overflow-wrap: anywhere; }
+.homework-row h3 { font-size: 1.125rem; font-weight: 600; }
+.homework-deadline { margin-block: 4px; }
+.homework-state { color: #d2d2d7; font-size: .875rem; font-weight: 500; }
+.homework-state[data-status="submitted"] { color: #69b4ff; }
+.homework-state[data-status="reviewed"] { color: var(--white); }
+.homework-block, .retry-homework { margin-top: 20px; }
+.homework-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
+#homework-dialog h3 { font-size: 1rem; margin-bottom: 6px; }
+#homework-dialog h2 { margin-bottom: 8px; }
+#lesson-status:empty { display: none; }
+
+select, textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 19px;
+  border: 1px solid #4b4b50;
+  background-color: #1a1a1c;
+  color: var(--white);
+  font: inherit;
+}
+select {
+  appearance: none;
+  min-height: 52px;
+  border-radius: 999px;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23a1a1a6' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-position: right 17px center;
+  background-repeat: no-repeat;
+}
+textarea { border-radius: 16px; resize: vertical; }
+#homework-deadline { padding-inline: 13px; }
+
+@media (max-width: 420px) {
+  .homework-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .homework-row .details-button { justify-self: start; padding-left: 0; }
+}
+.homework-filters { display: flex; gap: 12px; flex-wrap: wrap; margin-block: 18px; }
+.homework-filters label { flex: 1 1 140px; min-width: 0; }
+.homework-filters select { margin-top: 6px; }
+.attempt { border-top: 1px solid var(--line); padding-block: 14px; }
+.attempt p { margin-top: 6px; }
+.homework-state[data-status="overdue"] { color: #ffb4ab; }
