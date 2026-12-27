@@ -1,4 +1,6 @@
-import { createScheduleCalendar } from "./schedule-calendar.js";
+import { teacher, visibleLessons } from "./navigation.js";
+import { statusLabels, deadlineFormat } from "./homework-status.js";
+import { createScheduleCalendar, isPast } from "./schedule-calendar.js";
 
 const form = document.querySelector("#lesson-form");
 const submitButton = form.querySelector('button[type="submit"]');
@@ -12,7 +14,7 @@ const rowTemplate = document.querySelector("#lesson-row");
 const lessons = new Map();
 const deletedLessonIds = new Set();
 const dateFormat = new Intl.DateTimeFormat("ru-RU", {
-  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+  dateStyle: "short", timeZone: "UTC",
 });
 const dialog = document.querySelector("#lesson-dialog");
 const summary = document.querySelector("#lesson-summary");
@@ -36,9 +38,52 @@ let view = "calendar";
 const calendarPanel = document.querySelector("#calendar-panel");
 const calendarView = document.querySelector("#calendar-view");
 const listView = document.querySelector("#list-view");
-const calendar = createScheduleCalendar({ openLesson, createOnDate });
+let linked = new Map();
+let homeworkNotice = "Загружаем задания…";
+const calendar = createScheduleCalendar({
+  openLesson, createOnDate: teacher ? createOnDate : null, hasHomework: id => linked.has(id),
+});
 
+function renderLinked(id) {
+  const box = document.querySelector("#linked-homeworks");
+  box.replaceChildren();
+  for (const item of linked.get(id) ?? []) {
+    const row = document.createElement("p");
+    const link = document.createElement("a");
+    link.href = "/homework?task=" + item.id;
+    link.textContent = item.title;
+    row.append(link, " · " + deadlineFormat.format(new Date(item.deadline)) + " · " + statusLabels[item.status]);
+    box.append(row);
+  }
+  if (!box.childElementCount) box.textContent = homeworkNotice || "Заданий пока нет.";
+  document.querySelector("#issue-homework").href = "/homework?lesson=" + id + "#new-homework";
+}
+
+async function loadLinked() {
+  try {
+    const res = await fetch("/homeworks", { cache: "no-store" });
+    if (!res.ok) throw new Error();
+    const groups = new Map();
+    for (const item of await res.json()) {
+      if (!groups.has(item.lesson_id)) groups.set(item.lesson_id, []);
+      groups.get(item.lesson_id).push(item);
+    }
+    linked = groups;
+    homeworkNotice = "";
+  } catch {
+    linked.clear();
+    homeworkNotice = "Не удалось загрузить задания. Обновите страницу.";
+  }
+  renderLessons();
+  if (dialog.open) renderLinked(selectedLessonId);
+}
+
+
+const editor = document.querySelector("#create-lesson");
+document.querySelector("#add-lesson").onclick = () => createOnDate("");
+document.querySelector("#dismiss-create").onclick = () => editor.close();
 function createOnDate(date) {
+  editor.showModal();
   form.elements.namedItem("date").value = date;
   showMessage(formError, "");
   showMessage(formStatus, "");
@@ -54,6 +99,7 @@ function openLesson(lessonId) {
 
 function setView(nextView) {
   view = nextView;
+  past.hidden = view === "calendar" || !past.querySelector("li");
   const showCalendar = view === "calendar";
   calendarPanel.hidden = !showCalendar;
   list.hidden = showCalendar || lessons.size === 0;
@@ -89,13 +135,16 @@ async function lessonError(response, fallback) {
   return fallback;
 }
 
+const past = document.querySelector("#past");
 function renderLessons() {
   const sorted = [...lessons.values()].sort((first, second) =>
     first.date.localeCompare(second.date) ||
     first.time.localeCompare(second.time) ||
     first.id - second.id
   );
-  list.replaceChildren(...sorted.map((lesson) => {
+  const previous = sorted.filter(isPast).reverse();
+  const upcoming = sorted.filter(lesson => !isPast(lesson));
+  function makeRow(lesson) {
     const row = rowTemplate.content.cloneNode(true);
     row.querySelector("h3").textContent = lesson.subject;
     row.querySelector(".lesson-student").textContent = lesson.student_name;
@@ -116,8 +165,13 @@ function renderLessons() {
     const timeLabel = document.createElement("span");
     timeLabel.textContent = formatTimeRange(lesson);
     dateTime.append(dateLabel, timeLabel);
+    row.querySelector(".lesson").classList.toggle("past", isPast(lesson));
     return row;
-  }));
+  }
+  list.replaceChildren(...upcoming.map(makeRow));
+  past.querySelector("ul").replaceChildren(...previous.map(makeRow));
+  past.querySelector("summary").textContent = "Прошедшие занятия (" + previous.length + ")";
+  past.hidden = view === "calendar" || !previous.length;
   list.hidden = view === "calendar" || sorted.length === 0;
   calendar.render(sorted);
 }
@@ -130,7 +184,7 @@ async function loadLessons() {
   try {
     const response = await fetch("/lessons", { cache: "no-store" });
     if (!response.ok) throw new Error("Не удалось загрузить занятия");
-    for (const lesson of await response.json()) {
+    for (const lesson of visibleLessons(await response.json())) {
       if (!deletedLessonIds.has(lesson.id) && lessons.get(lesson.id) === beforeRequest.get(lesson.id)) {
         lessons.set(lesson.id, lesson);
       }
@@ -180,7 +234,7 @@ form.addEventListener("submit", async (event) => {
     renderLessons();
     if (!retryButton.disabled) showMessage(listStatus, "");
     form.reset();
-    showMessage(formStatus, "Занятие добавлено.");
+    editor.close();
   } catch {
     showMessage(formStatus, "");
     showMessage(formError, "Не удалось подтвердить сохранение. Проверьте расписание перед повторной отправкой.");
@@ -211,6 +265,7 @@ function showDetails() {
   for (const field of summary.querySelectorAll("[data-field]")) {
     field.textContent = fields[field.dataset.field];
   }
+  renderLinked(selectedLessonId);
   editButton.hidden = cancelled;
   cancelButton.hidden = cancelled;
   showDialogView(summary, "Детали занятия");
@@ -341,7 +396,7 @@ dialog.addEventListener("cancel", (event) => {
   if (updatingLesson) event.preventDefault();
 });
 dialog.addEventListener("close", () => {
-  const visibleSchedule = view === "calendar" ? calendarPanel : list;
+  const visibleSchedule = view === "calendar" ? calendarPanel : list.parentElement;
   const lesson = lessons.get(selectedLessonId);
   const trigger = visibleSchedule.querySelector(`[data-lesson-id="${selectedLessonId}"]`)
     ?? (lesson && visibleSchedule.querySelector(`[data-date="${lesson.date}"]`));
@@ -352,4 +407,11 @@ calendarView.addEventListener("click", () => setView("calendar"));
 listView.addEventListener("click", () => setView("list"));
 retryButton.addEventListener("click", loadLessons);
 calendar.render([]);
-loadLessons();
+loadLessons().then(() => {
+  const id = Number(new URLSearchParams(location.search).get("lesson"));
+  if (lessons.has(id)) {
+    calendar.showDate(lessons.get(id).date);
+    openLesson(id);
+  }
+});
+loadLinked();

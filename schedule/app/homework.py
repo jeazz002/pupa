@@ -1,0 +1,181 @@
+from datetime import datetime, timezone
+from hashlib import sha256
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Header, HTTPException, Path, Response
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import selectinload
+
+from .database import SessionLocal
+from .models import Homework, Lesson, Submission
+
+router = APIRouter(prefix="/homeworks", tags=["homework"])
+ReferenceId = Annotated[int, Field(gt=0, le=2147483647, strict=True)]
+HomeworkId = Annotated[int, Path(gt=0, le=2147483647)]
+Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160, pattern=r"^[^\x00]+$")]
+LongText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=12000, pattern=r"^[^\x00]+$")]
+
+
+class HomeworkTerms(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: Title
+    description: LongText
+    deadline: AwareDatetime
+
+
+class HomeworkCreate(HomeworkTerms):
+    lesson_id: ReferenceId
+
+
+class SubmissionCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    answer_text: LongText
+
+
+class SubmissionReview(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["reviewed", "returned"] = "reviewed"
+    submission_id: ReferenceId | None = None
+    teacher_comment: LongText
+
+
+class SubmissionRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    homework_id: int
+    answer_text: str
+    status: Literal["submitted", "reviewed", "returned"]
+    teacher_comment: str | None
+    submitted_at: datetime
+
+
+class HomeworkRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    lesson_id: int
+    title: str
+    description: str
+    deadline: datetime
+    created_at: datetime
+    history: list[SubmissionRead] = []
+    status: Literal["pending", "overdue", "submitted", "reviewed", "returned"] = "pending"
+    submission: SubmissionRead | None = None
+
+
+def read_homework(session, homework_id, *, lock=False):
+    stmt = select(Homework).options(selectinload(Homework.attempts)).where(Homework.id == homework_id)
+    if lock:
+        stmt = stmt.with_for_update()
+    homework = session.scalar(stmt)
+    if homework is None:
+        raise HTTPException(404, "Домашнее задание не найдено.")
+    return homework
+
+
+def response(homework):
+    attempts = [SubmissionRead.model_validate(row) for row in homework.attempts]
+    latest = attempts[-1] if attempts else None
+    status = latest.status if latest else "pending"
+    if status in ("pending", "returned") and homework.deadline <= datetime.now(timezone.utc):
+        status = "overdue"
+    return HomeworkRead.model_validate(homework).model_copy(update={
+        "submission": latest, "history": attempts, "status": status,
+    })
+
+
+def require_editable(homework):
+    if homework.attempts:
+        raise HTTPException(409, "После отправки решения изменять или удалять задание нельзя.")
+
+
+@router.post("", status_code=201)
+def create_homework(
+    data: HomeworkCreate,
+    idempotency_key: Annotated[str | None, Header(min_length=1, max_length=128, pattern=r"^[!-~]+$")] = None,
+) -> HomeworkRead:
+    values = data.model_dump()
+    if idempotency_key:
+        # Keep the original fingerprint even if the teacher later edits the terms.
+        values["request_key"] = idempotency_key
+        values["request_hash"] = sha256(data.model_dump_json().encode()).hexdigest()
+
+    with SessionLocal.begin() as session:
+        if session.get(Lesson, data.lesson_id, with_for_update=True) is None:
+            raise HTTPException(404, "Занятие не найдено.")
+        # PostgreSQL waits for competing inserts, including those from other workers.
+        stmt = insert(Homework).values(**values).on_conflict_do_nothing(
+            constraint="uq_homeworks_request_key"
+        ).returning(Homework)
+        homework = session.scalar(stmt)
+        if homework is None:
+            homework = session.scalar(
+                select(Homework).where(Homework.request_key == idempotency_key).with_for_update()
+            )
+            if homework is None or homework.request_hash != values["request_hash"]:
+                raise HTTPException(409, "Ключ запроса уже использован для другого задания.")
+        return response(homework)
+
+
+@router.get("")
+def list_homeworks() -> list[HomeworkRead]:
+    with SessionLocal() as session:
+        rows = session.scalars(select(Homework).options(selectinload(Homework.attempts)).order_by(Homework.id.desc()))
+        return [response(row) for row in rows]
+
+
+@router.get("/{homework_id}")
+def get_homework(homework_id: HomeworkId) -> HomeworkRead:
+    with SessionLocal() as session:
+        return response(read_homework(session, homework_id))
+
+
+@router.put("/{homework_id}")
+def edit_homework(homework_id: HomeworkId, data: HomeworkTerms) -> HomeworkRead:
+    with SessionLocal.begin() as session:
+        homework = read_homework(session, homework_id, lock=True)
+        require_editable(homework)
+        for field, value in data.model_dump().items():
+            setattr(homework, field, value)
+        return response(homework)
+
+
+@router.delete("/{homework_id}", status_code=204)
+def delete_homework(homework_id: HomeworkId) -> Response:
+    with SessionLocal.begin() as session:
+        homework = read_homework(session, homework_id, lock=True)
+        require_editable(homework)
+        session.delete(homework)
+    return Response(status_code=204)
+
+
+@router.post("/{homework_id}/submission", status_code=201)
+def submit_homework(homework_id: HomeworkId, data: SubmissionCreate) -> SubmissionRead:
+    with SessionLocal.begin() as session:
+        homework = read_homework(session, homework_id, lock=True)
+        if homework.attempts and homework.attempts[-1].status != "returned":
+            raise HTTPException(409, "Повторная отправка доступна после возврата на доработку.")
+        submission = Submission(homework_id=homework_id, answer_text=data.answer_text)
+        session.add(submission)
+        session.flush()
+        return SubmissionRead.model_validate(submission)
+
+
+@router.patch("/{homework_id}/submission")
+def review_submission(homework_id: HomeworkId, data: SubmissionReview) -> SubmissionRead:
+    with SessionLocal.begin() as session:
+        homework = read_homework(session, homework_id, lock=True)
+        if not homework.attempts:
+            raise HTTPException(404, "Решение ещё не отправлено.")
+        latest = homework.attempts[-1]
+        if latest.status != "submitted" or data.submission_id not in (None, latest.id):
+            raise HTTPException(409, "Эта попытка уже проверена. Обновите задание.")
+        latest.teacher_comment = data.teacher_comment
+        latest.status = data.status
+        return SubmissionRead.model_validate(latest)

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Домашние задания · connexion</title>
+    <link rel="stylesheet" href="/static/schedule.css?v=homework">
+    <link rel="stylesheet" href="/static/homework.css">
+    <link rel="stylesheet" href="/static/workspace.css">
+    <script type="module" src="/static/homework.js"></script>
+  </head>
+  <body>
+    <header class="site-header"></header>
+
+    <main>
+      <div class="schedule-heading homework-heading">
+        <h1 id="homework-heading" tabindex="-1">Домашние задания</h1>
+        <button class="primary-button tutor" id="add-task">+ Новое задание</button>
+      </div>
+      <div class="schedule-layout" id="homework-layout">
+        <section class="card" aria-labelledby="homework-heading">
+          <div class="homework-filters">
+            <label class="tutor">Ученик<select id="student-filter"><option value="">Все ученики</option></select></label>
+            <label>Статус<select id="status-filter"><option value="">Все статусы</option></select></label>
+          </div>
+          <p id="homework-list-status" class="muted" role="status">Загружаем задания…</p>
+          <p id="homework-list-error" class="error" role="alert" hidden></p>
+          <button class="secondary-button retry-homework" id="retry-homework" type="button" hidden>Повторить загрузку</button>
+          <ul id="homework-list" class="lessons" aria-label="Домашние задания"></ul>
+        </section>
+
+      </div>
+      <dialog id="new-homework" aria-labelledby="create-heading">
+          <h2 id="create-heading">Новое задание</h2>
+          <form id="create-homework">
+            <div class="field">
+              <label for="homework-lesson">Занятие</label>
+              <select id="homework-lesson" name="lesson_id" required></select>
+            </div>
+            <p id="lesson-status" class="muted" role="status"></p>
+            <div class="field">
+              <label for="homework-title">Название задания</label>
+              <input id="homework-title" name="title" maxlength="160" required>
+            </div>
+            <div class="field">
+              <label for="homework-description">Условие задания</label>
+              <textarea id="homework-description" name="description" rows="4" maxlength="12000" required></textarea>
+            </div>
+            <div class="field">
+              <label for="homework-deadline">Срок сдачи</label>
+              <input id="homework-deadline" name="deadline" type="datetime-local" required>
+            </div>
+            <button type="submit" class="primary-button" disabled>Создать задание</button>
+            <button type="button" class="secondary-button" id="cancel-edit" hidden>Отменить редактирование</button>
+            <p id="homework-create-status" class="muted" role="status" hidden></p>
+            <p id="homework-create-error" class="error" role="alert" hidden></p>
+          </form>
+        <button class="secondary-button dialog-feedback" id="dismiss-task">Закрыть</button>
+      </dialog>
+    </main>
+
+    <template id="homework-row">
+      <li class="homework-row">
+        <div>
+          <h3></h3>
+          <p class="muted homework-lesson"></p>
+          <p class="muted homework-deadline"></p>
+          <p class="homework-state"></p>
+        </div>
+        <button type="button" class="details-button">Подробнее</button>
+      </li>
+    </template>
+
+    <dialog id="homework-dialog" aria-labelledby="homework-detail-title">
+      <h2 id="homework-detail-title">Домашнее задание</h2>
+      <h3 class="homework-block">Занятие</h3><p class="muted" id="homework-detail-meta"></p>
+      <p class="homework-state" id="homework-detail-state"></p>
+      <h3 class="homework-block">Условие</h3><p class="homework-copy" id="homework-detail-description"></p>
+
+      <h3 class="homework-block">Срок сдачи</h3><p id="due"></p>
+      <a id="related-lesson">Открыть занятие в календаре</a>
+      <div id="terms-actions" class="dialog-actions">
+        <button class="secondary-button" id="edit-homework">Редактировать задание</button>
+        <button class="danger-button" id="delete-homework">Удалить задание</button>
+      </div>
+      <section id="attempts" class="homework-block"></section>
+
+      <form class="homework-block" id="submit-homework" hidden>
+        <div class="field">
+          <label for="answer-text">Текст решения</label>
+          <textarea id="answer-text" name="answer_text" rows="4" maxlength="12000" required></textarea>
+        </div>
+        <button class="primary-button" type="submit">Отправить решение</button>
+      </form>
+
+      <form class="homework-block" id="review-homework" hidden>
+        <div class="field">
+          <label for="teacher-comment">Комментарий репетитора</label>
+          <textarea id="teacher-comment" name="teacher_comment" rows="3" maxlength="12000" required></textarea>
+        </div>
+        <button class="primary-button" type="submit" value="reviewed">Принять работу</button>
+        <button class="secondary-button" type="submit" value="returned">Вернуть на доработку</button>
+      </form>
+
+      <button class="secondary-button homework-block" type="button" id="close-homework" autofocus>Закрыть</button>
+      <p class="muted homework-block" id="homework-detail-status" role="status" hidden></p>
+      <p class="error homework-block" id="homework-detail-error" role="alert" hidden></p>
+    </dialog>
+  </body>
+</html>
