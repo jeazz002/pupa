@@ -9,6 +9,8 @@
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/styles.css">
   <link rel="stylesheet" href="/static/motion.css">
+  <link rel="stylesheet" href="/static/chats.css">
+  <script src="/static/chats.js" defer></script>
   <script src="/static/app.js" defer></script>
   <script src="/static/motion.js" defer></script>
 </head>
@@ -80,9 +82,62 @@
 
   <main id="account-screen" class="account-layout" hidden>
     <div class="account-heading"><div><p class="eyebrow" id="account-role"></p><h1 id="greeting"></h1><p class="intro-description">Вы в своём пространстве.</p></div><button class="secondary-button" id="logout" type="button">Выйти</button></div>
-    <div class="account-grid"><section class="account-card"><h2>Мой профиль</h2><p class="muted" id="account-login"></p><p class="field-hint" id="account-email"></p><form id="profile-form"><div class="field"><label for="profile-name">Имя и фамилия</label><input id="profile-name" minlength="2" maxlength="80" autocomplete="name" required></div><button class="primary-button" type="submit">Сохранить изменения</button></form><p class="message" id="profile-message" role="status" hidden></p></section>
+    <nav class="cabinet-nav" aria-label="Личный кабинет">
+      <button id="nav-profile" type="button" aria-current="page">Мой профиль</button>
+      <button id="nav-chats" type="button">Чаты <span id="nav-unread" class="chat-unread" hidden></span></button>
+    </nav>
+    <div id="account-profile" class="account-grid"><section class="account-card"><h2>Мой профиль</h2><p class="muted" id="account-login"></p><p class="field-hint" id="account-email"></p><form id="profile-form"><div class="field"><label for="profile-name">Имя и фамилия</label><input id="profile-name" minlength="2" maxlength="80" autocomplete="name" required></div><button class="primary-button" type="submit">Сохранить изменения</button></form><p class="message" id="profile-message" role="status" hidden></p></section>
     <section class="account-card"><h2 id="connections-title">Мои ученики</h2><div id="connections-list"></div><div id="invitation-controls"><button class="primary-button" type="button" id="create-invitation">Пригласить ученика</button><div id="invite-result" hidden><label for="invitation-url" class="field-label">Одноразовая ссылка на 7 дней</label><input id="invitation-url" readonly><button class="secondary-button" id="copy-invitation" type="button">Скопировать ссылку</button></div><p class="message" id="invite-message" role="status" hidden></p></div></section>
     <section class="account-card"><h2>Безопасность</h2><p class="muted">После смены пароля остальные устройства выйдут из аккаунта.</p><form id="password-form"><div class="field"><label for="current-password">Текущий пароль</label><input id="current-password" type="password" autocomplete="current-password" maxlength="128" required></div><div class="field"><label for="new-password">Новый пароль</label><input id="new-password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><p class="field-hint">Не менее 12 символов</p></div><button class="secondary-button" type="submit">Изменить пароль</button></form><p class="message" id="password-message" role="status" hidden></p></section></div>
+    <section id="chat-screen" class="chat-layout" aria-label="Чаты" hidden>
+      <aside class="chat-sidebar" aria-label="Список чатов">
+        <div class="chat-toolbar"><h2>Чаты</h2><button id="chat-new" type="button" class="chat-small-button">Новый чат</button></div>
+        <p id="chat-list-status" class="chat-status" role="status"></p>
+        <div id="chat-list" class="chat-list"></div>
+        <button id="chat-list-retry" type="button" class="chat-small-button" hidden>Обновить список</button>
+      </aside>
+      <section id="chat-empty" class="chat-empty"><h2>Ваши переписки</h2><p>Выберите чат или начните общение с учеником или репетитором.</p></section>
+      <section id="chat-thread" class="chat-thread" aria-label="Переписка" hidden>
+        <header class="chat-thread-header">
+          <button id="chat-back" type="button" class="chat-small-button">Назад</button>
+          <div class="chat-thread-identity"><h2 id="chat-title"></h2><p id="chat-connection-status" class="chat-status" role="status"></p></div>
+          <button id="chat-files" type="button" class="chat-small-button">Файлы</button>
+        </header>
+        <div id="chat-history" class="chat-history" tabindex="0" aria-label="История сообщений">
+          <button id="chat-older" type="button" class="chat-small-button" hidden>Загрузить предыдущие</button>
+          <p id="chat-history-status" class="chat-status" role="status"></p>
+          <button id="chat-history-retry" class="chat-small-button" type="button" hidden>Повторить</button>
+          <div id="chat-messages" class="chat-messages" role="log" aria-live="polite"></div>
+        </div>
+        <p id="chat-typing" class="chat-typing" aria-live="polite"></p>
+        <form id="chat-compose" class="chat-compose">
+          <div id="chat-editing" class="chat-editing" hidden><span>Редактирование сообщения</span><button id="chat-edit-cancel" class="chat-small-button" type="button">Отмена</button></div>
+          <div class="chat-compose-row">
+            <input id="chat-file-input" class="sr-only" type="file" accept=".pdf,.jpg,.jpeg,.png,.txt,.docx,.xlsx,.pptx">
+            <label id="chat-attach" class="chat-attach" for="chat-file-input" title="Прикрепить файл (до 10 МБ)">+<span class="sr-only">Прикрепить файл (до 10 МБ)</span></label>
+            <label for="chat-text" class="sr-only">Сообщение</label>
+            <textarea id="chat-text" rows="2" maxlength="4000" placeholder="Написать сообщение"></textarea>
+            <button id="chat-send" type="submit" class="primary-button">Отправить</button>
+          </div>
+          <p id="chat-compose-status" class="chat-status" role="status"></p>
+        </form>
+      </section>
+    </section>
+    <dialog id="chat-create-dialog" class="chat-dialog" aria-labelledby="chat-create-title">
+      <form id="chat-create-form">
+        <h2 id="chat-create-title">Новый чат</h2>
+        <p class="muted" id="chat-create-hint">Выберите участников.</p>
+        <div id="chat-contacts" class="chat-contacts"></div>
+        <p id="chat-create-status" class="chat-status" role="status"></p>
+        <div class="chat-dialog-actions"><button type="button" class="secondary-button" id="chat-create-cancel">Отмена</button><button type="submit" class="primary-button" id="chat-create-submit">Создать</button></div>
+      </form>
+    </dialog>
+    <dialog id="chat-files-dialog" class="chat-dialog" aria-labelledby="chat-files-title">
+      <div class="chat-toolbar"><h2 id="chat-files-title">Файлы чата</h2><button id="chat-files-close" type="button" class="chat-small-button">Закрыть</button></div>
+      <p id="chat-files-status" class="chat-status" role="status"></p>
+      <div id="chat-files-list" class="chat-files-list"></div>
+      <button id="chat-files-more" type="button" class="chat-small-button" hidden>Показать ещё</button>
+    </dialog>
   </main>
 
   <footer class="footer"><span>© <span id="year">2026</span> connexion</span><span>Учиться. Встречаться. Быть на связи.</span><button class="quiet-button" type="button" id="privacy-open">Конфиденциальность</button></footer>

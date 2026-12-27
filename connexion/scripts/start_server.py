@@ -18,4 +18,4 @@ if os.getenv('DATABASE_ADMIN_URL'):
 os.chdir(root)
 os.execvp('uvicorn', ['uvicorn', 'app.main:app', '--host', '0.0.0.0',
                      '--port', str(int(os.getenv('PORT', '8000'))),
-                     '--no-proxy-headers', '--no-access-log'])
+                     '--no-proxy-headers', '--no-access-log', '--ws-max-size', '4096'])

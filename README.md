@@ -2,8 +2,8 @@
 
 ## Проекты
 
-- [connexion](connexion/README.md) — веб-приложение для репетиторов: авторизация, подтверждение почты, профили и приглашения учеников. FastAPI, PostgreSQL, HTML/CSS/JavaScript.
-- [chat_practice](chat_practice/README.md) — существующие учебные примеры.
+- [connexion](connexion/README.md) — веб-приложение для репетиторов: авторизация, подтверждение почты, профили, приглашения учеников и интегрированные чаты с вложениями. FastAPI, PostgreSQL, HTML/CSS/JavaScript.
+- [chat_practice](chat_practice/README.md) - самостоятельный учебный прототип чатов. Интегрированный API находится в `connexion/app/chats.py` и использует общую авторизацию и базу данных.
 
 ## Структура connexion
 

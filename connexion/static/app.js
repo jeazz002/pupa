@@ -5,13 +5,16 @@ const state = {mode: 'login', role: 'tutor', user: null, pending: null, csrf: ''
   verificationToken: new URLSearchParams(location.hash.slice(1)).get('verify') || ''};
 let resendTimer = null;
 
-async function api(path, {method = 'GET', body} = {}) {
+async function api(path, {method = 'GET', body, file, signal} = {}) {
+  const requestUser = state.user;
+  const requestCsrf = state.csrf;
   let response;
   try {
     response = await fetch(path, {
       method, credentials: 'same-origin',
-      headers: {'Content-Type': 'application/json', 'X-App-Request': '1', 'X-CSRF-Token': state.csrf},
-      ...(body !== undefined ? {body: JSON.stringify(body)} : {})
+      headers: {'Content-Type': file ? 'application/octet-stream' : 'application/json', 'X-App-Request': '1', 'X-CSRF-Token': state.csrf,
+        ...(file ? {'X-File-Name': encodeURIComponent(file.name)} : {})},
+      signal, ...(file ? {body: file} : body !== undefined ? {body: JSON.stringify(body)} : {})
     });
   } catch {
     throw new Error('Не удалось связаться с сервером. Проверьте подключение и повторите попытку.');
@@ -21,7 +24,7 @@ async function api(path, {method = 'GET', body} = {}) {
     const error = new Error(typeof data.detail === 'string' ? data.detail : 'Не удалось выполнить запрос. Попробуйте ещё раз.');
     error.status = response.status;
     error.retryAfter = Number(response.headers.get('Retry-After') || 0);
-    if (response.status === 401 && (state.user || state.pending)) {
+    if (response.status === 401 && state.user === requestUser && state.csrf === requestCsrf && (state.user || state.pending)) {
       state.user = null;
       state.pending = null;
       state.csrf = '';
@@ -72,6 +75,7 @@ function updateRole() {
 }
 
 function showAuth() {
+  window.PupaChats?.stop();
   $('auth-screen').hidden = false;
   $('account-screen').hidden = true;
   $('verification-screen').hidden = true;
@@ -100,6 +104,7 @@ async function showAccount() {
   $('password-form').reset();
   ['profile-message', 'password-message', 'invite-message'].forEach(id => message(id, ''));
   $('connections-list').replaceChildren();
+  window.PupaChats?.start(state.user, api);
   try {
     const data = await api('/api/connections');
     if (!state.user) return;
@@ -120,6 +125,14 @@ async function showAccount() {
       name.className = 'connection-name';
       name.textContent = person.name;
       row.append(avatar, name);
+      if (window.PupaChats) {
+        const open = document.createElement('button');
+        open.type = 'button';
+        open.className = 'chat-small-button connection-chat';
+        open.textContent = 'Написать';
+        open.addEventListener('click', () => window.PupaChats.openPerson(person));
+        row.append(open);
+      }
       $('connections-list').append(row);
     });
   } catch (error) {
@@ -291,7 +304,7 @@ function openDialog(title, text) {
   $('dialog-text').textContent = text;
   $('info-dialog').showModal();
 }
-$('about-open').addEventListener('click', () => openDialog('Быть на связи.', 'connexion — пространство для репетиторов, которые уже работают со своими учениками.\n\nСейчас доступны вход, регистрация, личный профиль и приглашение учеников. Расписание, домашние задания и чаты — следующие этапы развития платформы.'));
+$('about-open').addEventListener('click', () => openDialog('Быть на связи.', 'connexion — пространство для репетиторов, которые уже работают со своими учениками.\n\nСейчас доступны вход, регистрация, личный профиль, приглашение учеников и чаты с файлами. Расписание и домашние задания находятся в разработке.'));
 $('privacy-open').addEventListener('click', () => openDialog('Ваши данные.', 'Логин и имя хранятся в зашифрованном виде. Пароль сохраняется только в виде хеша: прочитать или восстановить исходный пароль из базы нельзя.\n\nМы используем cookie для входа в аккаунт. На этом сайте нет рекламных трекеров. Если устройство общее, не включайте «Запомнить меня» и выходите после работы.'));
 $('dialog-close').addEventListener('click', () => $('info-dialog').close());
 $('info-dialog').addEventListener('click', event => {if (event.target === $('info-dialog')) {const r = $('info-dialog').getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) $('info-dialog').close();}});
@@ -344,6 +357,7 @@ function startResendTimer(seconds) {
 }
 
 function showVerificationFrame() {
+  window.PupaChats?.stop();
   $('auth-screen').hidden = true;
   $('account-screen').hidden = true;
   $('verification-screen').hidden = false;

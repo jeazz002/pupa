@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 import os
 from pathlib import Path
 import secrets
+from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
@@ -14,6 +15,8 @@ from psycopg.errors import UniqueViolation
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
+from .chats import build_chat_router
+from .files import upload_request_limit
 from .security import DUMMY_HASH, decrypt, digest, encrypt, lookup, normalize_login, passwords, read_key, verify_password
 from .mailer import MailDeliveryError
 from .verification import check_verification_cooldown, deliver_verification, email_key, normalize_email, pending_view
@@ -21,6 +24,14 @@ from .verification import check_verification_cooldown, deliver_verification, ema
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / '.env')
 ORIGIN = os.environ['APP_ORIGIN'].rstrip('/')
+origin_parts = urlsplit(ORIGIN)
+if (origin_parts.scheme not in ('http', 'https') or not origin_parts.hostname
+        or origin_parts.username is not None or origin_parts.password is not None
+        or origin_parts.path or origin_parts.query or origin_parts.fragment
+        or any(c.isspace() or c in ";'\"<>" for c in ORIGIN)):
+    raise RuntimeError('APP_ORIGIN must be an HTTP(S) origin without a path')
+# Some browsers do not match WebSocket schemes against CSP 'self'.
+WS_ORIGIN = ('wss://' if origin_parts.scheme == 'https' else 'ws://') + origin_parts.netloc
 PRODUCTION = os.getenv('APP_ENV') == 'production'
 if PRODUCTION and not ORIGIN.startswith('https://'):
     raise RuntimeError('Production requires HTTPS APP_ORIGIN')
@@ -49,14 +60,15 @@ async def browser_security(request: Request, call_next):
         if request.headers.get('origin') != ORIGIN or request.headers.get('x-app-request') != '1':
             return JSONResponse({'detail': 'Запрос отклонён. Обновите страницу.'}, status_code=403)
         try:
-            oversized = int(request.headers.get('content-length', '0')) > 16384
+            length = int(request.headers.get('content-length', '0'))
+            oversized = not 0 <= length <= upload_request_limit(request.method, request.url.path)
         except ValueError:
             oversized = True
         if oversized:
             return JSONResponse({'detail': 'Слишком большой запрос.'}, status_code=413)
     response = await call_next(request)
     response.headers.update({
-        'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+        'Content-Security-Policy': f"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' {WS_ORIGIN}; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer',
         'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
@@ -137,8 +149,7 @@ def issue_session(conn, user_id, response, remember=False):
     return csrf
 
 
-def account_session(request: Request):
-    token = request.cookies.get(COOKIE, '')
+def get_session_user(token: str):
     if not token or len(token) > 100:
         raise HTTPException(401, 'Войдите в аккаунт.')
     with pool.connection() as conn:
@@ -146,6 +157,11 @@ def account_session(request: Request):
             JOIN users u ON u.id=s.user_id WHERE s.token_hash=%s AND s.expires_at>now()''', (digest(token),)).fetchone()
     if not user:
         raise HTTPException(401, 'Сессия завершена. Войдите снова.')
+    return user
+
+
+def account_session(request: Request):
+    user = get_session_user(request.cookies.get(COOKIE, ''))
     if request.method not in ('GET', 'HEAD') and not secrets.compare_digest(request.headers.get('x-csrf-token', ''), user['csrf_token']):
         raise HTTPException(403, 'Обновите страницу и повторите действие.')
     return user
@@ -155,6 +171,9 @@ def session(user=Depends(account_session)):
     if not user['email_verified_at']:
         raise HTTPException(403, 'Подтвердите электронную почту, чтобы открыть кабинет.')
     return user
+
+
+app.include_router(build_chat_router(pool, session, get_session_user, COOKIE, ORIGIN))
 
 
 @app.post('/api/auth/register', status_code=201)
