@@ -7,6 +7,12 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .database import Base
 
 
+from sqlalchemy import table, column, select
+from sqlalchemy.orm import column_property
+from .security import decrypt
+
+users = table('users', column('id'), column('name_encrypted'))
+
 class Lesson(Base):
     __tablename__ = "lessons"
     __table_args__ = (
@@ -20,7 +26,15 @@ class Lesson(Base):
 
     id: Mapped[int] = mapped_column(Identity(), primary_key=True)
     subject: Mapped[str] = mapped_column(Text)
-    student_name: Mapped[str] = mapped_column(Text)
+    tutor_id: Mapped[int]
+    student_id: Mapped[int] = mapped_column()
+    encrypted_name = column_property(
+        select(users.c.name_encrypted).where(users.c.id == student_id).scalar_subquery()
+    )
+
+    @property
+    def student_name(self):
+        return decrypt(self.encrypted_name, 'name')
     date: Mapped[DateValue] = mapped_column(Date)
     time: Mapped[TimeValue] = mapped_column(Time)
     status: Mapped[str] = mapped_column(Text, server_default="scheduled")

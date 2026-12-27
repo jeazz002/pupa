@@ -62,7 +62,7 @@ async def browser_security(request: Request, call_next):
         'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
         'X-Frame-Options': 'DENY',
     })
-    if request.url.path.startswith('/api'):
+    if not request.url.path.startswith('/static/'):
         response.headers['Cache-Control'] = 'no-store'
     if PRODUCTION:
         response.headers['Strict-Transport-Security'] = 'max-age=31536000'
@@ -338,3 +338,14 @@ def index():
 
 
 app.mount('/static', StaticFiles(directory=ROOT / 'static'), name='static')
+
+from .lessons import app as lesson_router
+from .homework import router as homework_router
+from .chats import router as chat_router
+app.include_router(lesson_router)
+app.include_router(homework_router)
+app.include_router(chat_router)
+
+@app.get('/chats')
+def chats_page(user=Depends(session)):
+    return FileResponse(ROOT / 'static/chats.html')

@@ -1,4 +1,4 @@
-import { teacher, visibleLessons } from "./navigation.js";
+import { teacher, visibleLessons, request } from "./navigation.js";
 import { statusLabels, deadlineFormat } from "./homework-status.js";
 import { createScheduleCalendar, isPast } from "./schedule-calendar.js";
 
@@ -61,7 +61,7 @@ function renderLinked(id) {
 
 async function loadLinked() {
   try {
-    const res = await fetch("/homeworks", { cache: "no-store" });
+    const res = await request("/homeworks", { cache: "no-store" });
     if (!res.ok) throw new Error();
     const groups = new Map();
     for (const item of await res.json()) {
@@ -182,7 +182,7 @@ async function loadLessons() {
   listError.hidden = true;
   showMessage(listStatus, "Загружаем расписание…");
   try {
-    const response = await fetch("/lessons", { cache: "no-store" });
+    const response = await request("/lessons", { cache: "no-store" });
     if (!response.ok) throw new Error("Не удалось загрузить занятия");
     for (const lesson of visibleLessons(await response.json())) {
       if (!deletedLessonIds.has(lesson.id) && lessons.get(lesson.id) === beforeRequest.get(lesson.id)) {
@@ -206,9 +206,9 @@ form.addEventListener("submit", async (event) => {
   showMessage(formError, "");
   const data = Object.fromEntries(new FormData(form));
   data.subject = data.subject.trim();
-  data.student_name = data.student_name.trim();
+  data.student_id = Number(data.student_id);
   data.duration_minutes = Number(data.duration_minutes);
-  if (!data.subject || !data.student_name) {
+  if (!data.subject || !data.student_id) {
     showMessage(formStatus, "");
     showMessage(formError, "Укажите предмет и имя ученика.");
     return;
@@ -217,7 +217,7 @@ form.addEventListener("submit", async (event) => {
   submitButton.disabled = true;
   showMessage(formStatus, "Сохраняем занятие…");
   try {
-    const response = await fetch("/lessons", {
+    const response = await request("/lessons", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
@@ -280,7 +280,7 @@ async function patchLesson(changes, successMessage) {
   showMessage(dialogError, "");
   showMessage(dialogStatus, "Сохраняем изменения…");
   try {
-    const response = await fetch("/lessons/" + selectedLessonId, {
+    const response = await request("/lessons/" + selectedLessonId, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(changes),
@@ -308,7 +308,7 @@ async function patchLesson(changes, successMessage) {
 
 editButton.addEventListener("click", () => {
   const lesson = lessons.get(selectedLessonId);
-  for (const name of ["subject", "student_name", "date", "time", "duration_minutes"]) {
+  for (const name of ["subject", "student_id", "date", "time", "duration_minutes"]) {
     editForm.elements.namedItem(name).value = lesson[name];
   }
   originalEditValues = Object.fromEntries(new FormData(editForm));
@@ -320,8 +320,8 @@ editForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const fields = Object.fromEntries(new FormData(editForm));
   fields.subject = fields.subject.trim();
-  fields.student_name = fields.student_name.trim();
-  if (!fields.subject || !fields.student_name) {
+
+  if (!fields.subject || !fields.student_id) {
     showMessage(dialogError, "Укажите предмет и имя ученика.");
     return;
   }
@@ -335,6 +335,7 @@ editForm.addEventListener("submit", (event) => {
   if ("duration_minutes" in changes) {
     changes.duration_minutes = Number(changes.duration_minutes);
   }
+  if ("student_id" in changes) changes.student_id = Number(changes.student_id);
   patchLesson(changes, "Изменения сохранены.");
 });
 
@@ -366,7 +367,7 @@ confirmDelete.addEventListener("click", async () => {
   showMessage(deleteStatus, "Удаляем занятие…");
   showMessage(deleteError, "");
   try {
-    const response = await fetch("/lessons/" + lessonId, { method: "DELETE" });
+    const response = await request("/lessons/" + lessonId, { method: "DELETE" });
     if (!response.ok) {
       showMessage(deleteError, await lessonError(response, "Не удалось удалить занятие."));
       return;
@@ -415,3 +416,10 @@ loadLessons().then(() => {
   }
 });
 loadLinked();
+
+if (teacher) {
+  const {connections} = await (await request("/api/connections")).json();
+  for (const select of document.querySelectorAll("select[name=student_id]")) {
+    select.replaceChildren(new Option("Выберите ученика", ""), ...connections.map(c => new Option(c.name, c.id)));
+  }
+}

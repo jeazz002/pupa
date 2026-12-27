@@ -1,4 +1,4 @@
-import { teacher, visibleLessons } from "./navigation.js";
+import { teacher, visibleLessons, request as sessionFetch } from "./navigation.js";
 import { statusLabels, deadlineFormat } from "./homework-status.js";
 const find = (selector) => document.querySelector(selector);
 const createForm = find("#create-homework");
@@ -35,7 +35,7 @@ async function request(path, method = "GET", data, key) {
   const headers = new Headers();
   if (data) headers.set("Content-Type", "application/json");
   if (key) headers.set("Idempotency-Key", key);
-  const response = await fetch(path, {
+  const response = await sessionFetch(path, {
     method,
     cache: "no-store",
     headers,

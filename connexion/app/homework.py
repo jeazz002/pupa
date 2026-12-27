@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from hashlib import sha256
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Header, HTTPException, Path, Response
+from fastapi import Depends, APIRouter, Header, HTTPException, Path, Response
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
@@ -10,6 +10,8 @@ from sqlalchemy.orm import selectinload
 
 from .database import SessionLocal
 from .models import Homework, Lesson, Submission
+
+from .lessons import authenticated, tutor, student, scope
 
 router = APIRouter(prefix="/homeworks", tags=["homework"])
 ReferenceId = Annotated[int, Field(gt=0, le=2147483647, strict=True)]
@@ -69,8 +71,8 @@ class HomeworkRead(BaseModel):
     submission: SubmissionRead | None = None
 
 
-def read_homework(session, homework_id, *, lock=False):
-    stmt = select(Homework).options(selectinload(Homework.attempts)).where(Homework.id == homework_id)
+def read_homework(session, homework_id, user, *, lock=False):
+    stmt = select(Homework).options(selectinload(Homework.attempts)).where(Homework.id == homework_id, Homework.lesson_id.in_(select(Lesson.id).where(scope(user))))
     if lock:
         stmt = stmt.with_for_update()
     homework = session.scalar(stmt)
@@ -99,7 +101,10 @@ def require_editable(homework):
 def create_homework(
     data: HomeworkCreate,
     idempotency_key: Annotated[str | None, Header(min_length=1, max_length=128, pattern=r"^[!-~]+$")] = None,
+    user=Depends(tutor),
 ) -> HomeworkRead:
+    if idempotency_key:
+        idempotency_key = f"{user['id']}:{idempotency_key}"
     values = data.model_dump()
     if idempotency_key:
         # Keep the original fingerprint even if the teacher later edits the terms.
@@ -107,7 +112,7 @@ def create_homework(
         values["request_hash"] = sha256(data.model_dump_json().encode()).hexdigest()
 
     with SessionLocal.begin() as session:
-        if session.get(Lesson, data.lesson_id, with_for_update=True) is None:
+        if session.scalar(select(Lesson).where(Lesson.id == data.lesson_id, scope(user)).with_for_update()) is None:
             raise HTTPException(404, "Занятие не найдено.")
         # PostgreSQL waits for competing inserts, including those from other workers.
         stmt = insert(Homework).values(**values).on_conflict_do_nothing(
@@ -124,22 +129,22 @@ def create_homework(
 
 
 @router.get("")
-def list_homeworks() -> list[HomeworkRead]:
+def list_homeworks(user=Depends(authenticated)) -> list[HomeworkRead]:
     with SessionLocal() as session:
-        rows = session.scalars(select(Homework).options(selectinload(Homework.attempts)).order_by(Homework.id.desc()))
+        rows = session.scalars(select(Homework).join(Lesson).where(scope(user)).options(selectinload(Homework.attempts)).order_by(Homework.id.desc()))
         return [response(row) for row in rows]
 
 
 @router.get("/{homework_id}")
-def get_homework(homework_id: HomeworkId) -> HomeworkRead:
+def get_homework(homework_id: HomeworkId, user=Depends(authenticated)) -> HomeworkRead:
     with SessionLocal() as session:
-        return response(read_homework(session, homework_id))
+        return response(read_homework(session, homework_id, user))
 
 
 @router.put("/{homework_id}")
-def edit_homework(homework_id: HomeworkId, data: HomeworkTerms) -> HomeworkRead:
+def edit_homework(homework_id: HomeworkId, data: HomeworkTerms, user=Depends(tutor)) -> HomeworkRead:
     with SessionLocal.begin() as session:
-        homework = read_homework(session, homework_id, lock=True)
+        homework = read_homework(session, homework_id, user, lock=True)
         require_editable(homework)
         for field, value in data.model_dump().items():
             setattr(homework, field, value)
@@ -147,18 +152,18 @@ def edit_homework(homework_id: HomeworkId, data: HomeworkTerms) -> HomeworkRead:
 
 
 @router.delete("/{homework_id}", status_code=204)
-def delete_homework(homework_id: HomeworkId) -> Response:
+def delete_homework(homework_id: HomeworkId, user=Depends(tutor)) -> Response:
     with SessionLocal.begin() as session:
-        homework = read_homework(session, homework_id, lock=True)
+        homework = read_homework(session, homework_id, user, lock=True)
         require_editable(homework)
         session.delete(homework)
     return Response(status_code=204)
 
 
 @router.post("/{homework_id}/submission", status_code=201)
-def submit_homework(homework_id: HomeworkId, data: SubmissionCreate) -> SubmissionRead:
+def submit_homework(homework_id: HomeworkId, data: SubmissionCreate, user=Depends(student)) -> SubmissionRead:
     with SessionLocal.begin() as session:
-        homework = read_homework(session, homework_id, lock=True)
+        homework = read_homework(session, homework_id, user, lock=True)
         if homework.attempts and homework.attempts[-1].status != "returned":
             raise HTTPException(409, "Повторная отправка доступна после возврата на доработку.")
         submission = Submission(homework_id=homework_id, answer_text=data.answer_text)
@@ -168,9 +173,9 @@ def submit_homework(homework_id: HomeworkId, data: SubmissionCreate) -> Submissi
 
 
 @router.patch("/{homework_id}/submission")
-def review_submission(homework_id: HomeworkId, data: SubmissionReview) -> SubmissionRead:
+def review_submission(homework_id: HomeworkId, data: SubmissionReview, user=Depends(tutor)) -> SubmissionRead:
     with SessionLocal.begin() as session:
-        homework = read_homework(session, homework_id, lock=True)
+        homework = read_homework(session, homework_id, user, lock=True)
         if not homework.attempts:
             raise HTTPException(404, "Решение ещё не отправлено.")
         latest = homework.attempts[-1]
