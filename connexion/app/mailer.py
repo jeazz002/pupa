@@ -12,6 +12,9 @@ class MailDeliveryError(Exception):
 
 
 def send_verification_email(address: str, url: str):
+    return send_account_email(address, url, False)
+
+def send_account_email(address: str, url: str, reset: bool):
     host = os.getenv('SMTP_HOST', '127.0.0.1')
     security = os.getenv('SMTP_SECURITY', 'none').lower()
     production = os.getenv('APP_ENV') == 'production'
@@ -19,7 +22,7 @@ def send_verification_email(address: str, url: str):
         raise MailDeliveryError('SMTP requires a valid TLS configuration')
     port = int(os.getenv('SMTP_PORT', '465' if security == 'ssl' else '587' if security == 'starttls' else '1025'))
     message = EmailMessage()
-    message['Subject'] = 'Подтвердите почту — connexion'
+    message['Subject'] = 'Сброс пароля — connexion' if reset else 'Подтвердите почту — connexion'
     message['From'] = os.getenv('SMTP_FROM', 'connexion <no-reply@connexion.local>')
     message['To'] = address
     message['Date'] = formatdate(localtime=False)
@@ -32,6 +35,8 @@ def send_verification_email(address: str, url: str):
 Ссылка действует 30 минут и используется один раз.
 Если вы не регистрировались, просто проигнорируйте это письмо.
 ''')
+    if reset:
+        message.set_content(f'Сброс пароля connexion. Ссылка действует 15 минут.\n{url}\nЕсли вы не запрашивали сброс, проигнорируйте письмо.')
     try:
         context = ssl.create_default_context()
         connection = smtplib.SMTP_SSL(host, port, timeout=10, context=context) if security == 'ssl' else smtplib.SMTP(host, port, timeout=10)

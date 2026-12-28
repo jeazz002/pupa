@@ -9,7 +9,7 @@ function failed() {
 
 const timeout = setTimeout(failed, 15000);
 try {
-  const chats = await import("./chats.js?v=5");
+  const chats = await import("./chats.js?v=6");
   await chats.start();
 } catch (error) {
   console.error("Ошибка запуска чатов", error);

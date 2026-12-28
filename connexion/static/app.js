@@ -61,6 +61,7 @@ function setMode(mode) {
   $('password-hint').hidden = !register;
   $('submit').textContent = register ? 'Создать аккаунт' : 'Войти в аккаунт';
   $('signup-note').hidden = register;
+  $('forgot-password').hidden = register;
   message('form-error', '');
   updateRole();
 }
@@ -288,7 +289,7 @@ function openDialog(title, text) {
   $('dialog-text').textContent = text;
   $('info-dialog').showModal();
 }
-$('about-open').addEventListener('click', () => openDialog('Быть на связи.', 'connexion — пространство для репетиторов, которые уже работают со своими учениками.\n\nСейчас доступны вход, регистрация, личный профиль и приглашение учеников. Расписание, домашние задания и чаты — следующие этапы развития платформы.'));
+$('about-open').addEventListener('click', () => openDialog('Быть на связи.', 'connexion — пространство для репетиторов, которые уже работают со своими учениками.\n\nВ кабинете доступны расписание, домашние задания и чаты.'));
 $('privacy-open').addEventListener('click', () => openDialog('Ваши данные.', 'Логин и имя хранятся в зашифрованном виде. Пароль сохраняется только в виде хеша: прочитать или восстановить исходный пароль из базы нельзя.\n\nМы используем cookie для входа в аккаунт. На этом сайте нет рекламных трекеров. Если устройство общее, не включайте «Запомнить меня» и выходите после работы.'));
 $('dialog-close').addEventListener('click', () => $('info-dialog').close());
 $('info-dialog').addEventListener('click', event => {if (event.target === $('info-dialog')) {const r = $('info-dialog').getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) $('info-dialog').close();}});

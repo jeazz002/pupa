@@ -64,7 +64,7 @@ function bottom() {
   get("latest").hidden = true;
 }
 
-function render(person, jump = false) {
+function render(person, jump = false, previousId = Infinity) {
   const nearEnd = historyBox.scrollHeight - historyBox.clientHeight - historyBox.scrollTop < 65;
   const fragment = document.createDocumentFragment();
   let day;
@@ -77,6 +77,7 @@ function render(person, jump = false) {
     }
     const mine = row.sender_id === user.id;
     const bubble = node("div", row.text, mine ? "bubble mine" : "bubble");
+    if (row.id > previousId) bubble.classList.add("new");
     const task = /^ДЗ · ([\s\S]+)\n([^\n]+)\n\/homework\?task=(\d+)$/.exec(row.text);
     if (task && Number.isFinite(Date.parse(task[2]))) {
       const link = node("a", "", "task-link");
@@ -173,7 +174,7 @@ async function refresh() {
     }
     person.last = rows.at(-1);
     list();
-    render(person, !previous || person.jump);
+    render(person, !previous || person.jump, previous?.at(-1)?.id ?? (previous ? 0 : Infinity));
     person.jump = false;
   } catch {
     if (token === generation) get("status").textContent = "Нет связи. Повторяем загрузку…";

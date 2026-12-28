@@ -25,6 +25,11 @@ def valid_file(ext, raw):
         return b"\0" not in raw
     if ext in OFFICE and raw.startswith(b"PK"):
         with ZipFile(BytesIO(raw)) as archive:
+            entries = archive.infolist()
+            if len(entries) > 2048 or sum(entry.file_size for entry in entries) > 64 * 1024 * 1024:
+                return False
+            if any(entry.flag_bits & 1 or 'vbaproject.bin' in entry.filename.lower() for entry in entries):
+                return False
             return OFFICE[ext] in archive.namelist() and "[Content_Types].xml" in archive.namelist()
     return False
 

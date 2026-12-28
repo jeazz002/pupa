@@ -3,9 +3,10 @@ from datetime import datetime, timedelta, timezone
 import os
 from pathlib import Path
 import secrets
+import logging
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -40,7 +41,7 @@ async def lifespan(app):
     pool.close()
 
 
-app = FastAPI(title='connexion — авторизация', docs_url=None, redoc_url=None, lifespan=lifespan)
+app = FastAPI(title='connexion — авторизация', docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
 
 @app.middleware('http')
@@ -48,13 +49,33 @@ async def browser_security(request: Request, call_next):
     if request.method not in ('GET', 'HEAD', 'OPTIONS'):
         if request.headers.get('origin') != ORIGIN or request.headers.get('x-app-request') != '1':
             return JSONResponse({'detail': 'Запрос отклонён. Обновите страницу.'}, status_code=403)
+        path = request.url.path
+        limit = 16384
+        if path.startswith('/homeworks') or path.startswith('/api/chats/'):
+            # Authenticate before buffering large attachment bodies.
+            from starlette.concurrency import run_in_threadpool
+            try:
+                actor = await run_in_threadpool(lambda: session(account_session(request)))
+                await run_in_threadpool(rate_limit, request, 'workspace-write:' + str(actor['id']), 120, 60, False)
+            except HTTPException as error:
+                return JSONResponse({'detail': error.detail}, status_code=error.status_code)
+            limit = (71 if path.startswith('/homeworks') else 15) * 1024 * 1024
         try:
-            limit = 71 * 1024 * 1024 if request.url.path.startswith('/homeworks') else (15 * 1024 * 1024 if request.url.path.startswith('/api/chats/') else 16384)
             oversized = int(request.headers.get('content-length', '0')) > limit
         except ValueError:
             oversized = True
+        media = request.headers.get('content-type', '').split(';')[0].strip().lower()
+        if media and media != 'application/json':
+            return JSONResponse({'detail': 'Поддерживается только JSON.'}, status_code=415)
         if oversized:
             return JSONResponse({'detail': 'Слишком большой запрос.'}, status_code=413)
+        body = bytearray()
+        async for part in request.stream():
+            if len(body) + len(part) > limit:
+                return JSONResponse({'detail': 'Слишком большой запрос.'}, status_code=413)
+            body.extend(part)
+        # Starlette replays the cached body for the downstream route.
+        request._body = bytes(body)
     response = await call_next(request)
     response.headers.update({
         'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; frame-src 'self' blob:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
@@ -117,6 +138,8 @@ def rate_limit(request, category, limit=40, seconds=900, per_ip=True):
             RETURNING attempts''', (bucket, f'{seconds} seconds')).fetchone()
         conn.execute('DELETE FROM rate_limits WHERE reset_at < now() - interval \'1 day\'')
         conn.execute('DELETE FROM sessions WHERE expires_at < now()')
+    if row['attempts'] == limit + 1:
+        logging.getLogger('connexion.security').warning('rate_limit bucket=%s', bucket[:16])
     if row['attempts'] > limit:
         raise HTTPException(429, 'Слишком много попыток. Попробуйте позже.', headers={'Retry-After': str(seconds)})
 
@@ -218,6 +241,7 @@ def login(data: Credentials, request: Request, response: Response):
         user = conn.execute('SELECT * FROM users WHERE id=%s FOR UPDATE', (candidate['id'],)).fetchone() if candidate else None
         valid = verify_password(user['password_hash'] if user else DUMMY_HASH, data.password)
         if not valid or not user:
+            logging.getLogger('connexion.security').warning('login_failed account=%s', lookup(normalized, 'audit')[:16])
             raise HTTPException(401, 'Неверный логин или пароль.')
         if passwords.check_needs_rehash(user['password_hash']):
             conn.execute('UPDATE users SET password_hash=%s WHERE id=%s', (passwords.hash(data.password), user['id']))
@@ -299,6 +323,7 @@ def change_password(data: PasswordChange, request: Request, response: Response, 
             raise HTTPException(422, 'Текущий пароль введён неверно.')
         conn.execute('UPDATE users SET password_hash=%s WHERE id=%s', (passwords.hash(data.new_password), user['id']))
         conn.execute('DELETE FROM sessions WHERE user_id=%s', (user['id'],))
+        conn.execute('DELETE FROM password_resets WHERE user_id=%s', (user['id'],))
         csrf = issue_session(conn, user['id'], response)
     return {'csrf': csrf}
 
@@ -350,3 +375,61 @@ app.include_router(chat_router)
 @app.get('/chats')
 def chats_page(user=Depends(session)):
     return FileResponse(ROOT / 'static/chats.html')
+
+class ResetStart(BaseModel):
+    email: str = Field(max_length=254)
+
+class ResetFinish(VerificationToken):
+    password: str = Field(min_length=12, max_length=128)
+
+@app.post('/api/auth/reset/request', status_code=202)
+def reset_start(data: ResetStart, request: Request, background: BackgroundTasks):
+    rate_limit(request, 'reset-ip', 12, 3600)
+    key = email_key(normalize_email(data.email))
+    rate_limit(request, 'reset-address:' + key, 3, 3600, False)
+    background.add_task(deliver_reset, key)
+    return {'detail':'Если почта подтверждена, на неё придёт ссылка.'}
+
+def deliver_reset(key):
+    from .mailer import send_account_email
+    try:
+        with pool.connection() as conn:
+            u = conn.execute('SELECT id,email_encrypted FROM users WHERE email_lookup=%s AND email_verified_at IS NOT NULL FOR UPDATE', (key,)).fetchone()
+            if u:
+                token = secrets.token_urlsafe(32)
+                conn.execute("""INSERT INTO password_resets VALUES (%s,%s,now()+interval '15 minutes')
+                    ON CONFLICT(user_id) DO UPDATE SET token_hash=excluded.token_hash,expires_at=excluded.expires_at""", (u['id'], digest(token)))
+                send_account_email(decrypt(u['email_encrypted'], 'email'), ORIGIN+'/reset#'+token, True)
+    except MailDeliveryError:
+        logging.getLogger('connexion.security').warning('reset_delivery_failed')
+
+@app.post('/api/auth/reset/confirm', status_code=204)
+def reset_finish(data: ResetFinish, request: Request):
+    rate_limit(request, 'reset-confirm', 12)
+    with pool.connection() as conn:
+        token_hash = digest(data.token)
+        row = conn.execute('SELECT u.id FROM users u JOIN password_resets r ON r.user_id=u.id WHERE r.token_hash=%s FOR UPDATE OF u', (token_hash,)).fetchone()
+        if not row or not conn.execute('DELETE FROM password_resets WHERE token_hash=%s AND expires_at>now() RETURNING user_id', (token_hash,)).fetchone():
+            raise HTTPException(400,'Ссылка недействительна или устарела.')
+        conn.execute('UPDATE users SET password_hash=%s WHERE id=%s',(passwords.hash(data.password),row['id']))
+        conn.execute('DELETE FROM sessions WHERE user_id=%s',(row['id'],))
+    return Response(status_code=204)
+
+@app.get('/reset')
+def reset_page():
+    return FileResponse(ROOT/'static/reset.html')
+
+def administrator(user=Depends(session)):
+    with pool.connection() as conn:
+        if not conn.execute('SELECT 1 FROM administrators WHERE user_id=%s',(user['id'],)).fetchone():
+            raise HTTPException(403,'Требуются права администратора.')
+    return user
+
+@app.get('/admin')
+def admin_page(user=Depends(administrator)):
+    return FileResponse(ROOT/'app/admin.html')
+
+@app.get('/api/admin/summary')
+def admin_summary(user=Depends(administrator)):
+    with pool.connection() as conn:
+        return conn.execute('SELECT count(*) AS accounts, count(email_verified_at) AS verified FROM users').fetchone()

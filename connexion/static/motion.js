@@ -98,3 +98,94 @@
     if (document.hidden) resetTilt();
   });
 })();
+
+// This control only changes the illustrated lesson.
+const durationSlider = document.getElementById('demo-duration');
+durationSlider?.addEventListener('input', () => {
+  const minutes = durationSlider.valueAsNumber;
+  const wholeHours = minutes % 60 === 0;
+  document.getElementById('demo-minutes').textContent = String(wholeHours ? minutes / 60 : minutes);
+  document.getElementById('demo-unit').textContent = wholeHours ? 'ч' : 'мин';
+  durationSlider.setAttribute('aria-valuetext', minutes + ' минут');
+  const end = 16 * 60 + minutes;
+  document.getElementById('demo-time').textContent =
+    '16:00 — ' + Math.floor(end / 60) + ':' + String(end % 60).padStart(2, '0');
+  document.querySelector('.dial-progress').style.strokeDasharray = (597 * minutes / 240) + ' 597';
+});
+
+const headline = document.getElementById('hero-title');
+if (headline) {
+  let clearLight;
+  const illuminate = event => {
+    for (const line of headline.querySelectorAll('.hero-line > span')) {
+      const rect = line.getBoundingClientRect();
+      line.style.setProperty('--light-x', (event.clientX - rect.left) + 'px');
+      line.style.setProperty('--light-y', (event.clientY - rect.top) + 'px');
+    }
+    headline.dataset.lit = '';
+  };
+  headline.addEventListener('pointermove', event => {
+    if (event.pointerType === 'mouse' && !matchMedia('(prefers-reduced-motion: reduce)').matches) illuminate(event);
+  });
+  headline.addEventListener('pointerdown', event => {
+    clearTimeout(clearLight);
+    illuminate(event);
+    clearLight = setTimeout(() => delete headline.dataset.lit, 800);
+  });
+  for (const type of ['pointerleave', 'pointercancel']) {
+    headline.addEventListener(type, () => delete headline.dataset.lit);
+  }
+}
+
+const turn = document.querySelector('.hero-turn');
+if (turn) {
+  let drag = null;
+  let angle = 0;
+  let suppressClick = false;
+  function showBack(back) {
+    turn.setAttribute('aria-pressed', String(back));
+    turn.setAttribute('aria-label', back
+      ? 'Тут можно переспросить. Вернуть заголовок'
+      : 'Больше внимания. Каждому ученику. Показать оборот');
+  }
+  turn.addEventListener('click', event => {
+    if (!suppressClick || event.detail === 0) {
+      angle += 180;
+      turn.style.setProperty('--turn', angle + 'deg');
+      showBack(turn.getAttribute('aria-pressed') !== 'true');
+    }
+    suppressClick = false;
+  });
+  turn.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    suppressClick = false;
+    drag = {id: event.pointerId, x: event.clientX, back: turn.getAttribute('aria-pressed') === 'true'};
+    turn.setPointerCapture(event.pointerId);
+  });
+  turn.addEventListener('pointermove', event => {
+    if (drag?.id !== event.pointerId) return;
+    const dx = event.clientX - drag.x;
+    if (Math.abs(dx) < 6 && !turn.hasAttribute('data-dragging')) return;
+    turn.dataset.dragging = '';
+    const fraction = Math.min(1, Math.abs(dx) / Math.min(220, turn.clientWidth * .6));
+    turn.style.setProperty('--turn', (angle + Math.sign(dx) * fraction * 180) + 'deg');
+  });
+  function finish(event) {
+    if (drag?.id !== event.pointerId) return;
+    const dx = event.clientX - drag.x;
+    suppressClick = turn.hasAttribute('data-dragging') || Math.abs(dx) >= 6;
+    if (event.type === 'pointerup' && Math.abs(dx) >= 36) {
+      // Settle on the equivalent angle nearest the dragged side.
+      angle += Math.sign(dx) * 180;
+      turn.style.setProperty('--turn', angle + 'deg');
+      showBack(!drag.back);
+    } else {
+      turn.style.setProperty('--turn', angle + 'deg');
+    }
+    delete turn.dataset.dragging;
+    drag = null;
+  }
+  turn.addEventListener('pointerup', finish);
+  turn.addEventListener('pointercancel', finish);
+  turn.addEventListener('lostpointercapture', finish);
+}

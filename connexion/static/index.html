@@ -8,9 +8,9 @@
   <title>connexion — пространство для занятий</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/styles.css?v=profiles-3">
-  <link rel="stylesheet" href="/static/motion.css">
-  <script src="/static/app.js?v=profiles" defer></script>
-  <script src="/static/motion.js" defer></script>
+  <link rel="stylesheet" href="/static/motion.css?v=hero-turn-2">
+  <script src="/static/app.js?v=profiles-2" defer></script>
+  <script src="/static/motion.js?v=hero-turn-2" defer></script>
 <link rel="stylesheet" href="/static/bar.css"><script defer src="/static/bar.js"></script>  <link rel="stylesheet" href="/static/theme.css">
   <script src="/static/theme.js"></script>
 </head>
@@ -24,13 +24,13 @@
   <main id="auth-screen" class="auth-layout">
     <section class="intro" aria-labelledby="hero-title">
       <div class="intro-copy"><p class="eyebrow">Для репетиторов и их учеников</p>
-      <h1 id="hero-title"><span class="hero-line"><span>Больше внимания.</span></span><span class="hero-line"><span>Каждому ученику.</span></span></h1>
+      <div class="hero-flip"><h1 id="hero-title"><button type="button" class="hero-turn" aria-pressed="false" aria-label="Больше внимания. Каждому ученику. Показать оборот"><span class="hero-rotor"><span class="hero-front" aria-hidden="true"><span class="hero-line"><span>Больше внимания.</span></span><span class="hero-line"><span>Каждому ученику.</span></span></span><span class="hero-back" aria-hidden="true"><span>Тут можно</span><span>переспросить.</span></span></span></button></h1><span class="turn-hint" aria-hidden="true">↔ Потяните или нажмите</span></div>
       <p class="intro-description">Всё, что связывает вас между занятиями.<br class="desktop-break"> Расписание, задания и общение — в одном месте.</p></div>
       <div class="preview-stage"><div class="study-preview" aria-label="Иллюстрация организации учебного дня">
         <div class="preview-top"><span>В ритме обучения</span><span class="preview-caption">Пример учебного дня</span></div>
         <div class="lesson-instrument">
-          <div class="dial" aria-hidden="true"><svg viewBox="0 0 220 220"><circle class="dial-track" cx="110" cy="110" r="95"/><circle class="dial-progress" cx="110" cy="110" r="95"/><path d="M110 20v8M200 110h-8M110 200v-8M20 110h8" stroke="#86868b" stroke-width="2"/></svg><div class="dial-content"><span class="dial-number">60<span>мин</span></span><span class="dial-label">Время для главного</span></div></div>
-          <div class="lesson-details"><span class="lesson-category">Следующее занятие</span><h2>Математика</h2><p>Индивидуально. В вашем темпе.</p><div class="lesson-time"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/></svg>16:00 — 17:00</div></div>
+          <div class="dial" aria-hidden="true"><svg viewBox="0 0 220 220"><circle class="dial-track" cx="110" cy="110" r="95"/><circle class="dial-progress" cx="110" cy="110" r="95"/><path d="M110 20v8M200 110h-8M110 200v-8M20 110h8" stroke="#86868b" stroke-width="2"/></svg><div class="dial-content"><span class="dial-number"><b id="demo-minutes">2</b><span id="demo-unit">ч</span></span><span class="dial-label">Пример занятия</span></div></div>
+          <div class="lesson-details"><span class="lesson-category">Следующее занятие</span><h2>Математика</h2><p>Индивидуально. В вашем темпе.</p><div class="lesson-time"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/></svg><span id="demo-time" aria-live="polite">16:00 — 18:00</span></div><label class="duration-control" for="demo-duration">Длительность<input id="demo-duration" type="range" min="15" max="240" step="15" value="120" aria-valuetext="120 минут"><span class="duration-limits" aria-hidden="true"><span>15 мин</span><span>4 ч</span></span></label></div>
         </div>
         <div class="preview-bottom"><span><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="3"/><path d="M6 2v4M14 2v4M3 9h14"/></svg>Занятия</span><span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3h8l3 3v11H3V3h3M6 9h8M6 13h5"/></svg>Задания</span><span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 9a7 6 0 0 1-7 6H6l-3 2V9a7 6 0 0 1 14 0Z"/><path d="M6 9h8"/></svg>Общение</span></div>
       </div></div>
@@ -52,7 +52,7 @@
         <p id="form-error" class="message error" role="alert" hidden></p>
         <button class="primary-button submit-button" id="submit" type="submit">Войти в аккаунт</button>
       </form>
-      <p id="signup-note" class="signup-note">Впервые здесь? <button type="button" id="signup-link">Создать аккаунт</button></p>
+      <a id="forgot-password" class="quiet-button" href="/reset">Забыли пароль?</a><p id="signup-note" class="signup-note">Впервые здесь? <button type="button" id="signup-link">Создать аккаунт</button></p>
       <div class="security-note"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 3 5v5c0 4 7 8 7 8s7-4 7-8V5l-7-3Z"/><path d="m6.5 10 2.5 2.5 4.5-5"/></svg><span>Личное пространство.<br>Доступ только у вас и ваших участников.</span></div>
     </section>
   </main>

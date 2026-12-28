@@ -75,3 +75,18 @@ body { display:flex; flex-direction:column; height:100dvh; background:#050506 }
 }
 #compose :is(label, button) { flex:0 0 42px; margin:0; box-sizing:border-box }
 #compose svg { display:block }
+
+.messenger h1 { color:var(--white); font-weight:600; }
+.messenger aside { min-width:0; }
+#person { flex:1; }
+#person .identity strong { white-space:normal; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+#pending-file span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media (prefers-reduced-motion:no-preference) {
+  .messenger, .bubble.new { animation:chat-arrive .32s cubic-bezier(.16,1,.3,1) both; }
+  @keyframes chat-arrive { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+}
+@media (max-height:500px) {
+  .thread header { padding-block:6px; }
+  #compose { margin-block:6px; }
+  #body { max-height:72px; }
+}
