@@ -1,0 +1,76 @@
+.theme-toggle {
+  display:grid; place-items:center; flex:none; width:40px; height:40px;
+  padding:0; border:0; border-radius:50%; cursor:pointer;
+  background:#1c1c1e; color:#ddd;
+}
+.theme-toggle:hover { background:#303034 }
+.theme-toggle .moon, .light .theme-toggle .sun { display:none }
+.light .theme-toggle .moon { display:block }
+@media (max-width:520px) {
+  .site-header nav:has(.theme-toggle) { display:flex; flex-wrap:wrap; justify-content:center }
+  .topbar:has(.theme-toggle) { gap:8px; padding-inline:12px }
+  .topbar .brand { font-size:21px }
+  .topbar .quiet-button { font-size:12px }
+}
+
+/* Light palette. All page overrides are scoped to the explicit selection. */
+:root.light {
+  color-scheme:light;
+  --black:#f5f6f9; --white:#191b22; --muted:#606674;
+  --carbon:#fff; --control:#e9ecf2; --line:#dce0e7; --blue:#0768c8;
+}
+.light body { color:var(--white); background:var(--black) }
+.light :is(.site-header,.topbar,.footer,.auth-card,.study-preview,.account-card,.verification-card,
+  .card,.lesson,.homework-row,.connection,.security-note,.attempt,dialog,summary) { border-color:var(--line) }
+.light :is(.site-header,.topbar,dialog,.choice-menu,#preview,#homework-layout .card) { background:#fff; color:var(--white) }
+.light :is(.site-header nav a,.theme-toggle,.secondary-button,.dialog-close,.auth-tabs,
+  .schedule-views,.connection-avatar,.message,.file-links a,.attachment,#add-task,
+  .lessons .details-button,.password-toggle[aria-pressed=true],.role-picker>button[aria-pressed=true]) {
+  background:var(--control); color:#303644;
+}
+.light :is(.site-header nav a:hover,.theme-toggle:hover,.lessons .details-button:hover,
+  .secondary-button:hover,.schedule-views button[aria-pressed=true],.auth-tabs button[aria-selected=true],
+  a.connection:hover .connection-avatar) { background:#dce2eb; color:#171923 }
+.light .site-header nav a[aria-current] { background:#dce9fa; color:#174c89; box-shadow:inset 0 0 0 1px #bfd3ed }
+.light :is(input:not([type=checkbox]),textarea,select) {
+  color-scheme:light; background-color:#f6f7fa; color:var(--white); border-color:#cdd2db;
+}
+.light :is(input,textarea)::placeholder { color:#707683 }
+.light :is(.field>label,.field-label,.preview-bottom span,.remember,dialog p,summary,
+  .attachment button,.file-picker small,#existing-files,#homework-dialog h3,.details-button,
+  .preview-caption,.intro-note,.brand-dot,.password-toggle) { color:#505867 }
+.light :is(.primary-button,.remember input:checked) { color:white; background:var(--blue) }
+.light :is(.signup-note button,.verification-preview a,.calendar-event time,.calendar-more,
+  .calendar-day[aria-current=date],#related-lesson,#shared-chat,#preview-save,.lesson-homeworks a) { color:#075cae }
+.light :is(.danger-button,.message.error,.error,.lesson-status,.calendar-event-status) { color:#a32e34; background:#fff0ee; border-color:#edc4bf }
+.light dialog::backdrop { background:#1a253c45 }
+.light :is(.calendar-day:hover,.calendar-more:hover,#homework-list li:hover,.calendar-event.past:not(.is-cancelled)) { background:#f3f5f9; border-color:var(--line) }
+.light .calendar-event { background:#e9f1fb; color:#183c66; border-color:#cbdcf1 }
+.light .homework-state { background:#ede9f7; color:#57447b }
+.light .homework-state[data-status=submitted] { background:#e2effd; color:#235889 }
+.light .homework-state[data-status=reviewed] { background:#ddf3e8; color:#246449 }
+.light .homework-state[data-status=returned] { background:#f9eddf; color:#875120 }
+.light .homework-state[data-status=overdue] { background:#fbe5e7; color:#982f3f }
+.light .file-picker input::file-selector-button { background:#e1e6ef; color:#252937 }
+.light .choice-menu button,.light select option { color:#262934; background:#fff }
+.light .choice-menu button:is(:hover,[aria-pressed=true]),.light select option:is(:hover,:checked) { background:#e4ecf8; color:#174c89 }
+.light select::picker(select) { background:white; border-color:var(--line); color-scheme:light }
+
+/* Conversations */
+.light .messenger { --sub:#606775; background:white; border-color:var(--line) }
+.light .messenger aside { background:#fafbfc; border-color:var(--line) }
+.light .thread header { border-color:var(--line) }
+.light :is(#search,#compose,#pending-file,.bubble,#older,#latest,#back) { background:#eef0f4; border-color:#dce0e8; color:#1e2430 }
+.light #contacts button,.light #person,.light #body,.light .empty strong,.light .chat-file,
+.light #pending-file button,.light .task-link span:last-child { color:#192234 }
+.light #contacts button:hover { background:#edf0f5 }
+.light #contacts button[aria-current],.light .bubble.mine { background:#dcecff }
+.light :is(.day,.bubble time,.task-link small,.task-link span,#compose label) { color:#526177 }
+.light #compose button:disabled { background:#dde1e9; color:#677080 }
+.light #status { color:#a03737 }
+.light .receipt { box-shadow:0 0 0 1px #8895a8 }
+.light label,.light #compose label:hover { color:#384152 }
+.light :is(.calendar-event.is-cancelled,.calendar-event.is-cancelled time) { color:#993c45; border-color:#d6a5a9 }
+.light :is(.calendar-day,.calendar-grid td,.calendar-grid th,.schedule-views,.lessons li,#homework-list li) { border-color:var(--line) }
+.light .header-description { border-color:var(--line) }
+.light .theme-toggle:focus-visible { outline:2px solid var(--blue) }

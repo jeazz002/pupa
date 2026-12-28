@@ -49,14 +49,15 @@ async def browser_security(request: Request, call_next):
         if request.headers.get('origin') != ORIGIN or request.headers.get('x-app-request') != '1':
             return JSONResponse({'detail': 'Запрос отклонён. Обновите страницу.'}, status_code=403)
         try:
-            oversized = int(request.headers.get('content-length', '0')) > 16384
+            limit = 71 * 1024 * 1024 if request.url.path.startswith('/homeworks') else (15 * 1024 * 1024 if request.url.path.startswith('/api/chats/') else 16384)
+            oversized = int(request.headers.get('content-length', '0')) > limit
         except ValueError:
             oversized = True
         if oversized:
             return JSONResponse({'detail': 'Слишком большой запрос.'}, status_code=413)
     response = await call_next(request)
     response.headers.update({
-        'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+        'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; frame-src 'self' blob:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer',
         'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',

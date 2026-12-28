@@ -5,10 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Домашние задания · connexion</title>
     <link rel="stylesheet" href="/static/schedule.css?v=homework">
-    <link rel="stylesheet" href="/static/homework.css">
+    <link rel="stylesheet" href="/static/homework.css?v=spacing4">
     <link rel="stylesheet" href="/static/workspace.css">
-    <script type="module" src="/static/homework.js"></script>
-  <link rel="stylesheet" href="/static/bar.css"><script defer src="/static/bar.js"></script></head>
+    <script type="module" src="/static/homework.js?v=share"></script>
+  <link rel="stylesheet" href="/static/bar.css"><script defer src="/static/bar.js"></script>  <link rel="stylesheet" href="/static/theme.css">
+  <script src="/static/theme.js"></script>
+</head>
   <body>
     <header class="site-header"></header>
 
@@ -45,7 +47,11 @@
             </div>
             <div class="field">
               <label for="homework-description">Условие задания</label>
-              <textarea id="homework-description" name="description" rows="4" maxlength="12000" required></textarea>
+              <textarea id="homework-description" name="description" rows="4" maxlength="12000"></textarea>
+          <small id="existing-files"></small><label class="file-picker">Прикрепить файлы
+            <input type="file" multiple accept=".png,.jpg,.jpeg,.webp,.pdf,.doc,.docx,.xlsx,.pptx,.txt,.csv">
+            <small>До 5 файлов по 10 МБ · PNG, JPG, WebP, PDF, DOC, DOCX, XLSX, PPTX, TXT, CSV</small>
+          </label>
             </div>
             <div class="field">
               <label for="homework-deadline">Срок сдачи</label>
@@ -76,10 +82,14 @@
       <h2 id="homework-detail-title">Домашнее задание</h2>
       <h3 class="homework-block">Занятие</h3><p class="muted" id="homework-detail-meta"></p>
       <p class="homework-state" id="homework-detail-state"></p>
-      <h3 class="homework-block">Условие</h3><p class="homework-copy" id="homework-detail-description"></p>
+      <h3 class="homework-block">Условие</h3><p class="homework-copy" id="homework-detail-description"></p><div id="task-files"></div>
 
       <h3 class="homework-block">Срок сдачи</h3><p id="due"></p>
       <a id="related-lesson">Открыть занятие в календаре</a>
+      <div class="dialog-actions">
+        <button type="button" class="secondary-button" id="share-task">Отправить в чат</button>
+        <a id="shared-chat" hidden>Открыть чат →</a>
+      </div>
       <div id="terms-actions" class="dialog-actions">
         <button class="secondary-button" id="edit-homework">Редактировать задание</button>
         <button class="danger-button" id="delete-homework">Удалить задание</button>
@@ -89,7 +99,11 @@
       <form class="homework-block" id="submit-homework" hidden>
         <div class="field">
           <label for="answer-text">Текст решения</label>
-          <textarea id="answer-text" name="answer_text" rows="4" maxlength="12000" required></textarea>
+          <textarea id="answer-text" name="answer_text" rows="4" maxlength="12000"></textarea>
+          <label class="file-picker">Прикрепить файлы
+            <input type="file" multiple accept=".png,.jpg,.jpeg,.webp,.pdf,.doc,.docx,.xlsx,.pptx,.txt,.csv">
+            <small>До 5 файлов по 10 МБ · PNG, JPG, WebP, PDF, DOC, DOCX, XLSX, PPTX, TXT, CSV</small>
+          </label>
         </div>
         <button class="primary-button" type="submit">Отправить решение</button>
       </form>
@@ -97,7 +111,11 @@
       <form class="homework-block" id="review-homework" hidden>
         <div class="field">
           <label for="teacher-comment">Комментарий репетитора</label>
-          <textarea id="teacher-comment" name="teacher_comment" rows="3" maxlength="12000" required></textarea>
+          <textarea id="teacher-comment" name="teacher_comment" rows="3" maxlength="12000"></textarea>
+          <label class="file-picker">Прикрепить файлы
+            <input type="file" multiple accept=".png,.jpg,.jpeg,.webp,.pdf,.doc,.docx,.xlsx,.pptx,.txt,.csv">
+            <small>До 5 файлов по 10 МБ · PNG, JPG, WebP, PDF, DOC, DOCX, XLSX, PPTX, TXT, CSV</small>
+          </label>
         </div>
         <button class="primary-button" type="submit" value="reviewed">Принять работу</button>
         <button class="secondary-button" type="submit" value="returned">Вернуть на доработку</button>
@@ -106,6 +124,14 @@
       <button class="secondary-button homework-block" type="button" id="close-homework" autofocus>Закрыть</button>
       <p class="muted homework-block" id="homework-detail-status" role="status" hidden></p>
       <p class="error homework-block" id="homework-detail-error" role="alert" hidden></p>
+    </dialog>
+    <dialog id="preview" aria-labelledby="preview-name">
+      <div class="preview-head">
+        <h2 id="preview-name"></h2>
+        <button type="button" class="secondary-button" id="preview-close">Закрыть</button>
+      </div>
+      <div id="preview-body" role="status"></div>
+      <a id="preview-save">Скачать файл</a>
     </dialog>
   </body>
 </html>

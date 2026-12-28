@@ -334,3 +334,25 @@ section > .dialog-actions, .dialog-feedback { margin-top: 20px; }
 @media (max-width: 520px) {
   .site-header nav { margin-left: 0; }
 }
+
+#lessons > .lesson:first-child { border-top:0; padding-top:0 }
+.lessons .lesson { align-items:center }
+.lessons .lesson-side {
+  grid-template-columns:auto auto;
+  align-items:center;
+  gap:24px;
+}
+.lessons .details-button {
+  background:#262629;
+  color:#e4e4e8;
+  padding:0 18px;
+  min-height:42px;
+  border-radius:24px;
+}
+.lessons .details-button:hover { background:#353539 }
+@media (max-width:640px) {
+  .lessons .lesson { grid-template-columns:minmax(0,1fr); gap:14px }
+  .lessons .lesson-side { justify-content:space-between; gap:8px; grid-template-columns:minmax(0,1fr) auto }
+  .lessons .lesson time { text-align:left; justify-self:start }
+  .lessons .details-button { padding-inline:12px }
+}

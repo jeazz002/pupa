@@ -42,6 +42,7 @@ class Lesson(Base):
 
 
 class Homework(Base):
+    files: Mapped[list["HomeworkFile"]] = relationship(lazy="selectin", cascade="all, delete-orphan")
     __tablename__ = "homeworks"
     __table_args__ = (
         UniqueConstraint("request_key", name="uq_homeworks_request_key"),
@@ -67,6 +68,7 @@ class Homework(Base):
 
 
 class Submission(Base):
+    files: Mapped[list["HomeworkFile"]] = relationship(lazy="selectin", cascade="all, delete-orphan")
     __tablename__ = "submissions"
     __table_args__ = (
         CheckConstraint(
@@ -82,3 +84,13 @@ class Submission(Base):
     status: Mapped[str] = mapped_column(Text, server_default="submitted")
     teacher_comment: Mapped[str | None] = mapped_column(Text)
     submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class HomeworkFile(Base):
+    __tablename__ = "homework_files"
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    homework_id: Mapped[int | None] = mapped_column(ForeignKey("homeworks.id", ondelete="CASCADE"))
+    submission_id: Mapped[int | None] = mapped_column(ForeignKey("submissions.id", ondelete="CASCADE"))
+    kind: Mapped[str]
+    name: Mapped[str]
+    content: Mapped[bytes] = mapped_column(deferred=True)

@@ -88,7 +88,7 @@ async function showAccount() {
   state.pending = null;
   stopResendTimer();
   document.title = 'Мой профиль — connexion';
-  $('brand-link').setAttribute('aria-label', 'connexion — выйти из аккаунта');
+  $('brand-link').setAttribute('aria-label', 'connexion — в кабинет');
   $('greeting').textContent = 'Здравствуйте, ' + state.user.name.split(/\s+/)[0] + '.';
   $('account-role').textContent = state.user.role === 'tutor' ? 'Кабинет репетитора' : 'Кабинет ученика';
   $('account-login').textContent = state.user.login;
@@ -110,7 +110,9 @@ async function showAccount() {
       $('connections-list').append(empty);
     }
     data.connections.forEach(person => {
-      const row = document.createElement('div');
+      const row = document.createElement('a');
+      row.href = '/static/profile.html?id=' + encodeURIComponent(person.id);
+      row.setAttribute('aria-label', 'Открыть профиль: ' + person.name);
       row.className = 'connection';
       const avatar = document.createElement('span');
       avatar.className = 'connection-avatar';
@@ -234,12 +236,7 @@ async function logout() {
 }
 
 $('logout').addEventListener('click', logout);
-$('brand-link').addEventListener('click', event => {
-  if (!state.user && !state.pending && !state.loggingOut) return;
-  // Prevent a reload: restoring its cookie would immediately reopen the account.
-  event.preventDefault();
-  return logout();
-});
+
 
 $('profile-form').addEventListener('submit', async event => {
   event.preventDefault();
@@ -373,7 +370,7 @@ function showVerificationPending(data) {
   $('verification-preview').hidden = !data.mail_preview_url;
   if (data.mail_preview_url) $('verification-mailbox').href = data.mail_preview_url;
   $('verification-email').value = data.email || '';
-  $('brand-link').setAttribute('aria-label', 'connexion — выйти из аккаунта');
+  $('brand-link').setAttribute('aria-label', 'connexion — в кабинет');
   if (data.resend_after > 0) startResendTimer(data.resend_after);
 }
 

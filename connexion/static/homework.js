@@ -93,6 +93,8 @@ function renderList() {
 
 function openHomework(id) {
   selectedId = id;
+  find("#shared-chat").hidden = true;
+  find("#share-task").disabled = false;
   submitForm.reset();
   reviewForm.reset();
   message("#homework-detail-error", "");
@@ -110,6 +112,7 @@ function renderDetails() {
     lesson ? [lesson.subject, teacher && lesson.student_name].filter(Boolean).join(" · ") : "Занятие №" + item.lesson_id;
   find("#due").textContent = deadlineFormat.format(new Date(item.deadline));
   find("#homework-detail-description").textContent = item.description;
+  find("#task-files").replaceChildren(fileLinks(item, item.files, "task"));
   showState(find("#homework-detail-state"), item.status);
   find("#related-lesson").href = "/schedule?lesson=" + item.lesson_id;
   find("#terms-actions").hidden = !teacher || Boolean(submission);
@@ -130,13 +133,13 @@ function renderDetails() {
     answer.textContent = attempt.answer_text;
     const solution = document.createElement("h3");
     solution.textContent = "Решение ученика";
-    section.append(title, date, solution, answer);
-    if (attempt.teacher_comment) {
+    section.append(title, date, solution, answer, fileLinks(item, attempt.files, "answer"));
+    if (attempt.teacher_comment || attempt.files.some(file => file.kind === "review")) {
       const comment = document.createElement("p");
       const heading = document.createElement("h3");
       heading.textContent = "Комментарий репетитора";
       comment.textContent = attempt.teacher_comment;
-      section.append(heading, comment);
+      section.append(heading, comment, fileLinks(item, attempt.files, "review"));
     }
     if (attempt.id === submission.id) attempts.append(section);
     else history.append(section);
@@ -215,6 +218,11 @@ createForm.addEventListener("submit", async (event) => {
       title: data.title, description: data.description,
       deadline: new Date(data.deadline).toISOString(),
     };
+    const files = await readFiles(createForm);
+    if (files.length || !editingId) terms.files = files;
+    if (!terms.description.trim() && !files.length && !homework.get(editingId)?.files.length) {
+      throw new Error("Добавьте условие или файл.");
+    }
     const wasEditing = Boolean(editingId);
     const item = wasEditing
       ? await request("/homeworks/" + editingId, "PUT", terms)
@@ -240,6 +248,7 @@ function resetEditor() {
   pendingCreate = undefined;
   editingId = undefined;
   createForm.reset();
+  find("#existing-files").textContent = "";
   lessonSelect.disabled = false;
   find("#cancel-edit").hidden = true;
   find("#create-heading").textContent = "Новое задание";
@@ -252,6 +261,9 @@ find("#edit-homework").addEventListener("click", () => {
   dialog.close();
   openEditor();
   editingId = item.id;
+  find("#create-homework input[type=file]").value = "";
+  find("#existing-files").textContent = item.files.length
+    ? "Загружено: " + item.files.map(file => file.name).join(", ") + ". Новый набор заменит прежние файлы." : "";
   find("#create-heading").textContent = "Редактировать задание";
   createForm.querySelector("[type=submit]").textContent = "Сохранить изменения";
   find("#cancel-edit").hidden = false;
@@ -293,6 +305,10 @@ async function saveSubmission(form, method, success, decision) {
   message("#homework-detail-status", "Сохраняем…");
   try {
     const data = Object.fromEntries(new FormData(form));
+    data.files = await readFiles(form);
+    if (!data.files.length && !(data.answer_text || data.teacher_comment || "").trim()) {
+      throw new Error("Добавьте текст или файл.");
+    }
     if (decision) Object.assign(data, { status: decision, submission_id: item.submission.id });
     await request(`/homeworks/${item.id}/submission`, method, data);
     homework.set(item.id, await request("/homeworks/" + item.id));
@@ -337,3 +353,137 @@ if (teacher && lessons.has(Number(query.get("lesson")))) openEditor();
 await loadHomework();
 const taskId = Number(query.get("task"));
 if (homework.has(taskId)) openHomework(taskId);
+
+function fileLinks(item, files, kind) {
+  const links = document.createElement("div");
+  links.className = "file-links";
+  for (const file of files.filter(entry => entry.kind === kind)) {
+    const link = document.createElement("a");
+    link.href = `/homeworks/${item.id}/files/${file.id}`;
+    link.download = file.name;
+    link.textContent = "↓ Скачать";
+    link.setAttribute("aria-label", "Скачать " + file.name);
+    links.append(fileRow(file, link));
+  }
+  return links;
+}
+
+async function readFiles(form) {
+  const files = Array.from(form.querySelector("input[type=file]").files);
+  if (files.length > 5) throw new Error("Выберите до пяти файлов.");
+  const result = [];
+  for (const file of files) {
+    if (!file.size || file.size > 10 * 1024 * 1024) throw new Error("Файл пустой или больше 10 МБ.");
+    const data = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(",")[1]);
+      reader.onerror = () => reject(new Error("Не удалось прочитать файл."));
+      reader.readAsDataURL(file);
+    });
+    result.push({ name: file.name, data });
+  }
+  return result;
+}
+
+function fileRow(file, download) {
+  const row = document.createElement("div");
+  row.className = "attachment";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = file.name;
+  button.title = "Открыть файл";
+  button.onclick = () => previewFile(file, download?.href);
+  row.append(button);
+  if (download) row.append(download);
+  return row;
+}
+
+const preview = find("#preview");
+const content = find("#preview-body");
+let resource;
+let controller;
+
+function releasePreview() {
+  controller?.abort();
+  content.replaceChildren();
+  if (resource) URL.revokeObjectURL(resource);
+  resource = undefined;
+}
+
+find("#preview-close").onclick = () => preview.close();
+preview.onclose = releasePreview;
+
+async function previewFile(file, url) {
+  releasePreview();
+  controller = new AbortController();
+  const { signal } = controller;
+  const save = find("#preview-save");
+  save.hidden = true;
+  find("#preview-name").textContent = file.name;
+  content.textContent = "Загружаем файл…";
+  preview.showModal();
+  try {
+    let source = file;
+    if (url) {
+      const response = await sessionFetch(url, { signal });
+      if (!response.ok) throw new Error();
+      source = await response.blob();
+    }
+    if (signal.aborted) return;
+    const ext = file.name.split(".").pop().toLowerCase();
+    const types = new Map([
+      ["png", "image/png"], ["jpg", "image/jpeg"], ["jpeg", "image/jpeg"],
+      ["webp", "image/webp"], ["pdf", "application/pdf"],
+    ]);
+    const type = types.get(ext);
+    resource = URL.createObjectURL(source.slice(0, source.size, type || "application/octet-stream"));
+    save.href = url || resource;
+    save.download = file.name;
+    save.hidden = false;
+    if (type) {
+      const view = document.createElement(ext === "pdf" ? "iframe" : "img");
+      view.title = file.name;
+      view.onerror = () => { content.textContent = "Не удалось показать файл."; };
+      view.src = resource;
+      content.replaceChildren(view);
+    } else if (ext === "txt" || ext === "csv") {
+      const pre = document.createElement("pre");
+      const text = await source.slice(0, 100000).text();
+      if (signal.aborted) return;
+      pre.textContent = text + (source.size > 100000 ? "\n… Показано начало файла." : "");
+      content.replaceChildren(pre);
+    } else {
+      content.textContent = "Для просмотра скачайте файл и откройте его в приложении.";
+    }
+  } catch {
+    if (!signal.aborted) content.textContent = "Не удалось загрузить файл.";
+  }
+}
+
+for (const input of document.querySelectorAll('.file-picker input')) {
+  const selected = document.createElement("div");
+  selected.className = "file-links";
+  input.closest(".file-picker").after(selected);
+  input.onchange = () => selected.replaceChildren(...Array.from(input.files, file => fileRow(file)));
+  input.form.addEventListener("reset", () => selected.replaceChildren());
+}
+
+find("#share-task").onclick = async event => {
+  const button = event.currentTarget;
+  const id = selectedId;
+  button.disabled = true;
+  message("#homework-detail-error", "");
+  message("#homework-detail-status", "Отправляем…");
+  try {
+    const {peer} = await request("/api/chats/homework/" + id, "POST");
+    if (selectedId !== id) return;
+    find("#shared-chat").href = "/chats?peer=" + peer;
+    find("#shared-chat").hidden = false;
+    message("#homework-detail-status", "Задание отправлено в чат.");
+  } catch (error) {
+    if (selectedId !== id) return;
+    button.disabled = false;
+    message("#homework-detail-status", "");
+    message("#homework-detail-error", error.message);
+  }
+};

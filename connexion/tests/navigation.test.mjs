@@ -96,36 +96,18 @@ async function harness({active = true, pending = false, resendAfter = 20, delaye
   return {elements, brand, requests, get active() {return active;}, get logoutCalls() {return logoutCalls;}, releaseLogout, releaseVerification};
 }
 
-test('clicking the project name exits the account and revokes the session', async () => {
+test('the logo opens the cabinet without signing out', async () => {
   const app = await harness();
-  assert.equal(app.elements.get('account-screen').hidden, false);
   const click = app.brand.click();
   await click.done;
-  assert.equal(app.logoutCalls, 1, 'Project name must revoke the session instead of reloading it');
-  assert.equal(click.event.defaultPrevented, true);
-  assert.equal(app.active, false);
-  assert.equal(app.elements.get('auth-screen').hidden, false);
-  assert.equal(app.elements.get('account-screen').hidden, true);
-  assert.equal(app.elements.get('login').focused, true);
-});
-
-test('rapid clicks on the name and logout button make one logout request', async () => {
-  const app = await harness({delayedLogout: true});
-  const first = app.brand.click();
-  assert.equal(first.event.defaultPrevented, true);
-  assert.equal(app.logoutCalls, 1, 'The first logo click must start the logout request');
-  const second = app.brand.click();
-  assert.equal(second.event.defaultPrevented, true);
-  const third = app.elements.get('logout').click();
-  app.releaseLogout();
-  await Promise.all([first.done, second.done, third.done]);
-  assert.equal(app.logoutCalls, 1);
-  assert.equal(app.active, false);
+  assert.equal(click.event.defaultPrevented, false);
+  assert.equal(app.logoutCalls, 0);
+  assert.equal(app.active, true);
 });
 
 test('an expired session still returns the user to the login form', async () => {
   const app = await harness({logoutStatus: 401});
-  await app.brand.click().done;
+  await app.elements.get('logout').click().done;
   assert.equal(app.elements.get('account-screen').hidden, true);
   assert.equal(app.elements.get('auth-screen').hidden, false);
   assert.notEqual(app.elements.get('info-dialog').open, true);
@@ -133,14 +115,12 @@ test('an expired session still returns the user to the login form', async () => 
 
 test('failed logout preserves the account and allows retry', async () => {
   const app = await harness({logoutStatus: 503});
-  const click = app.brand.click();
-  await click.done;
-  assert.equal(click.event.defaultPrevented, true);
+  await app.elements.get('logout').click().done;
   assert.equal(app.active, true);
   assert.equal(app.elements.get('account-screen').hidden, false);
   assert.equal(app.elements.get('info-dialog').open, true);
   assert.equal(app.elements.get('logout').disabled, false);
-  await app.brand.click().done;
+  await app.elements.get('logout').click().done;
   assert.equal(app.logoutCalls, 2);
 });
 
@@ -169,9 +149,9 @@ test('unverified sessions show confirmation instead of the account', async () =>
   assert.equal(app.requests.includes('/api/connections'), false);
 });
 
-test('the name also logs out an unverified session', async () => {
+test('the verification logout button logs out an unverified session', async () => {
   const app = await harness({pending: true});
-  await app.brand.click().done;
+  await app.elements.get('verification-logout').click().done;
   assert.equal(app.logoutCalls, 1);
   assert.equal(app.elements.get('verification-screen').hidden, true);
   assert.equal(app.elements.get('auth-screen').hidden, false);
@@ -191,7 +171,7 @@ test('opening a verification link requires an explicit confirmation click', asyn
 test('a late resend response cannot reopen verification after logout', async () => {
   const app = await harness({pending: true, resendAfter: 0, delayedVerification: true});
   const send = app.elements.get('verification-resend').click();
-  await app.brand.click().done;
+  await app.elements.get('verification-logout').click().done;
   app.releaseVerification();
   await send.done;
   assert.equal(app.elements.get('auth-screen').hidden, false);

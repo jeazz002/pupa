@@ -20,11 +20,23 @@ Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, ma
 LongText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=12000, pattern=r"^[^\x00]+$")]
 
 
-class HomeworkTerms(BaseModel):
+from .homework_files import WithFiles
+from .models import HomeworkFile
+from urllib.parse import quote
+
+
+class FileRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    name: str
+    kind: str
+
+
+class HomeworkTerms(WithFiles):
     model_config = ConfigDict(extra="forbid")
 
     title: Title
-    description: LongText
+    description: LongText | Literal[""] = ""
     deadline: AwareDatetime
 
 
@@ -32,21 +44,22 @@ class HomeworkCreate(HomeworkTerms):
     lesson_id: ReferenceId
 
 
-class SubmissionCreate(BaseModel):
+class SubmissionCreate(WithFiles):
     model_config = ConfigDict(extra="forbid")
 
-    answer_text: LongText
+    answer_text: LongText | Literal[""] = ""
 
 
-class SubmissionReview(BaseModel):
+class SubmissionReview(WithFiles):
     model_config = ConfigDict(extra="forbid")
 
     status: Literal["reviewed", "returned"] = "reviewed"
     submission_id: ReferenceId | None = None
-    teacher_comment: LongText
+    teacher_comment: LongText | Literal[""] = ""
 
 
 class SubmissionRead(BaseModel):
+    files: list[FileRead] = []
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -58,6 +71,7 @@ class SubmissionRead(BaseModel):
 
 
 class HomeworkRead(BaseModel):
+    files: list[FileRead] = []
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -105,7 +119,7 @@ def create_homework(
 ) -> HomeworkRead:
     if idempotency_key:
         idempotency_key = f"{user['id']}:{idempotency_key}"
-    values = data.model_dump()
+    values = data.model_dump(exclude={"files"})
     if idempotency_key:
         # Keep the original fingerprint even if the teacher later edits the terms.
         values["request_key"] = idempotency_key
@@ -119,7 +133,10 @@ def create_homework(
             constraint="uq_homeworks_request_key"
         ).returning(Homework)
         homework = session.scalar(stmt)
-        if homework is None:
+        if homework is not None:
+            homework.files = data.attachments("task")
+            session.flush()
+        else:
             homework = session.scalar(
                 select(Homework).where(Homework.request_key == idempotency_key).with_for_update()
             )
@@ -146,7 +163,10 @@ def edit_homework(homework_id: HomeworkId, data: HomeworkTerms, user=Depends(tut
     with SessionLocal.begin() as session:
         homework = read_homework(session, homework_id, user, lock=True)
         require_editable(homework)
-        for field, value in data.model_dump().items():
+        if "files" in data.model_fields_set:
+            homework.files = data.attachments("task")
+            session.flush()
+        for field, value in data.model_dump(exclude={"files"}).items():
             setattr(homework, field, value)
         return response(homework)
 
@@ -166,7 +186,7 @@ def submit_homework(homework_id: HomeworkId, data: SubmissionCreate, user=Depend
         homework = read_homework(session, homework_id, user, lock=True)
         if homework.attempts and homework.attempts[-1].status != "returned":
             raise HTTPException(409, "Повторная отправка доступна после возврата на доработку.")
-        submission = Submission(homework_id=homework_id, answer_text=data.answer_text)
+        submission = Submission(homework_id=homework_id, answer_text=data.answer_text, files=data.attachments("answer"))
         session.add(submission)
         session.flush()
         return SubmissionRead.model_validate(submission)
@@ -183,4 +203,21 @@ def review_submission(homework_id: HomeworkId, data: SubmissionReview, user=Depe
             raise HTTPException(409, "Эта попытка уже проверена. Обновите задание.")
         latest.teacher_comment = data.teacher_comment
         latest.status = data.status
+        latest.files.extend(data.attachments("review"))
+        session.flush()
         return SubmissionRead.model_validate(latest)
+
+
+@router.get("/{homework_id}/files/{file_id}")
+def download_file(homework_id: HomeworkId, file_id: HomeworkId, user=Depends(authenticated)):
+    with SessionLocal() as session:
+        task = read_homework(session, homework_id, user)
+        files = task.files + [file for attempt in task.attempts for file in attempt.files]
+        for file in files:
+            if file.id == file_id:
+                return Response(file.content, media_type="application/octet-stream", headers={
+                    "Content-Disposition": "attachment; filename*=UTF-8''" + quote(file.name, safe=""),
+                    "Cache-Control": "private, no-store",
+                    "X-Content-Type-Options": "nosniff",
+                })
+        raise HTTPException(404, "Файл не найден.")

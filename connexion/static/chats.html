@@ -1,1 +1,48 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Чаты · connexion</title><link rel="stylesheet" href="/static/styles.css"><link rel="stylesheet" href="/static/workspace.css"><script type="module" src="/static/chats.js"></script><link rel="stylesheet" href="/static/bar.css"><script defer src="/static/bar.js"></script></head><body><header class="site-header"></header><main class="account-layout"><h1>Личные чаты</h1><section class="account-card"><label for="peer">Собеседник</label> <select id="peer"></select><p role="status" id="status"></p><ol id="messages"></ol><form id="compose"><label for="body">Сообщение</label><input id="body" required maxlength="4000"><button class="primary-button">Отправить</button></form></section></main></body></html>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Чаты · connexion</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/bar.css">
+  <link rel="stylesheet" href="/static/chats.css?v=6">
+  <script defer src="/static/bar.js"></script>
+  <script type="module" src="/static/chats-start.js?v=5"></script>
+  <link rel="stylesheet" href="/static/theme.css">
+  <script src="/static/theme.js"></script>
+</head>
+<body>
+  <header class="site-header"></header>
+  <main class="messenger">
+    <aside>
+      <h1>Чаты</h1>
+      <input type="search" id="search" placeholder="Поиск по имени" aria-label="Поиск по имени">
+      <nav id="contacts" aria-label="Беседы">Загрузка…</nav>
+    </aside>
+    <section class="thread" aria-label="Переписка">
+      <header>
+        <button id="back" aria-label="К списку чатов">‹</button>
+        <a id="person" title="Открыть профиль"></a>
+      </header>
+      <div id="history" tabindex="0">
+        <button id="older" hidden>Ранее</button>
+        <div id="messages" role="log" aria-label="Сообщения"></div>
+      </div>
+      <button id="latest" hidden>Новые сообщения ↓</button>
+      <div role="status" id="status"></div>
+      <div id="pending-file" hidden><span></span><button type="button" aria-label="Убрать файл">×</button></div>
+      <form id="compose" hidden>
+        <input type="file" id="attachment" hidden accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx,.pptx,.xlsx,.txt,.csv">
+        <label for="attachment" tabindex="0" role="button" aria-label="Прикрепить файл" title="Прикрепить файл до 10 МБ">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 11 12 20a6 6 0 0 1-8-9l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 0 1-3-3l8-8"/></svg>
+        </label>
+        <textarea rows="1" id="body" aria-label="Сообщение" maxlength="4000" placeholder="Напишите сообщение…"></textarea>
+        <button aria-label="Отправить" title="Отправить (Enter)" disabled>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+        </button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
