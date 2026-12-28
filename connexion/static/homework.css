@@ -51,3 +51,33 @@ textarea { border-radius: 16px; resize: vertical; }
 .attempt { border-top: 1px solid var(--line); padding-block: 14px; }
 .attempt p { margin-top: 6px; }
 .homework-state[data-status="overdue"] { color: #ffb4ab; }
+
+main:has(#homework-layout) { max-width:1060px; padding:40px 24px }
+.homework-heading h1 { font-size:clamp(26px,3vw,38px); margin-right:auto }
+.homework-heading .homework-filters { margin:0; flex-wrap:wrap; max-width:100% }
+.homework-heading select { margin:0; min-height:42px; max-width:200px; border-radius:24px }
+#add-task { background:#303237; color:#eee; min-height:42px }
+#homework-layout .card { padding:0 24px; border-radius:22px; background:#121214 }
+#homework-list-status:not([hidden]), #homework-list-error:not([hidden]) { padding-block:22px }
+#homework-list .homework-row {
+ position:relative; grid-template-columns:minmax(0,1fr) 24px;
+ padding:19px 0; gap:14px; border-color:#303033;
+}
+#homework-list li:first-child { border:0 }
+#homework-list li:hover { background:#19191c }
+#homework-list .details-button {
+ position:absolute; inset:0; width:100%; height:100%; text-align:right;
+ color:#bbb; font-size:26px; padding:0; background:transparent;
+}
+.homework-row .muted { font-size:15px; margin-top:4px }
+.homework-row .homework-state { width:140px; text-align:center; margin:0 }
+.homework-state[data-status=pending] { background:#292632; color:#cec3de }
+.homework-state[data-status=submitted] { color:#b5cce0; background:#202b36 }
+.homework-state[data-status=returned] { color:#dfbfa8; background:#332820 }
+.homework-state[data-status=reviewed] { color:#b1cebf; background:#202e27 }
+.homework-state[data-status=overdue] { color:#e0adae; background:#362326 }
+@media(max-width:800px){
+ main:has(#homework-layout) { padding:24px 14px }
+ #homework-layout .card { padding:0 16px }
+ .homework-row .homework-state { margin-top:8px }
+}

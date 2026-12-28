@@ -65,3 +65,13 @@ dialog h2 { padding-right: 32px; }
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 .workspace-links{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:24px}#messages li{padding:8px;white-space:pre-wrap;overflow-wrap:anywhere}#compose button{margin-top:12px}
+
+@media (min-width: 851px) {
+  .account-grid > .profile-column > .account-card + .account-card {
+    margin-top: 24px;
+  }
+}
+@media (max-width: 850px) {
+  .profile-column { display: contents; }
+  .profile-column > :last-child { order: 1; }
+}

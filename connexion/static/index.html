@@ -7,11 +7,11 @@
   <meta name="description" content="connexion — личное пространство репетитора и ученика. Вход и регистрация.">
   <title>connexion — пространство для занятий</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/styles.css?v=profile-spacing-2">
   <link rel="stylesheet" href="/static/motion.css">
   <script src="/static/app.js" defer></script>
   <script src="/static/motion.js" defer></script>
-</head>
+<link rel="stylesheet" href="/static/bar.css"><script defer src="/static/bar.js"></script></head>
 <body>
   <header class="topbar">
     <a id="brand-link" class="brand" href="/" aria-label="connexion — на главную"><svg width="27" height="27" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M21 6a10 10 0 1 0 0 16" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>connexion<span class="brand-dot">.</span></span></a>
@@ -78,11 +78,11 @@
     </section>
   </main>
 
-  <main id="account-screen" class="account-layout" hidden>
+  <header class="site-header"></header><main id="account-screen" class="account-layout" hidden>
     <div class="account-heading"><div><p class="eyebrow" id="account-role"></p><h1 id="greeting"></h1><p class="intro-description">Вы в своём пространстве.</p></div><button class="secondary-button" id="logout" type="button">Выйти</button></div>
-    <nav class="workspace-links" aria-label="Разделы"><a class="secondary-button" href="/schedule">Расписание</a><a class="secondary-button" href="/homework">Домашние задания</a><a class="secondary-button" href="/chats">Чаты</a></nav><div class="account-grid"><section class="account-card"><h2>Мой профиль</h2><p class="muted" id="account-login"></p><p class="field-hint" id="account-email"></p><form id="profile-form"><div class="field"><label for="profile-name">Имя и фамилия</label><input id="profile-name" minlength="2" maxlength="80" autocomplete="name" required></div><button class="primary-button" type="submit">Сохранить изменения</button></form><p class="message" id="profile-message" role="status" hidden></p></section>
-    <section class="account-card"><h2 id="connections-title">Мои ученики</h2><div id="connections-list"></div><div id="invitation-controls"><button class="primary-button" type="button" id="create-invitation">Пригласить ученика</button><div id="invite-result" hidden><label for="invitation-url" class="field-label">Одноразовая ссылка на 7 дней</label><input id="invitation-url" readonly><button class="secondary-button" id="copy-invitation" type="button">Скопировать ссылку</button></div><p class="message" id="invite-message" role="status" hidden></p></div></section>
+    <div class="account-grid"><div class="profile-column"><section class="account-card"><h2>Мой профиль</h2><p class="muted" id="account-login"></p><p class="field-hint" id="account-email"></p><form id="profile-form"><div class="field"><label for="profile-name">Имя и фамилия</label><input id="profile-name" minlength="2" maxlength="80" autocomplete="name" required></div><button class="primary-button" type="submit">Сохранить изменения</button></form><p class="message" id="profile-message" role="status" hidden></p></section>
     <section class="account-card"><h2>Безопасность</h2><p class="muted">После смены пароля остальные устройства выйдут из аккаунта.</p><form id="password-form"><div class="field"><label for="current-password">Текущий пароль</label><input id="current-password" type="password" autocomplete="current-password" maxlength="128" required></div><div class="field"><label for="new-password">Новый пароль</label><input id="new-password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><p class="field-hint">Не менее 12 символов</p></div><button class="secondary-button" type="submit">Изменить пароль</button></form><p class="message" id="password-message" role="status" hidden></p></section></div>
+    <section class="account-card"><h2 id="connections-title">Мои ученики</h2><div id="connections-list"></div><div id="invitation-controls"><button class="primary-button" type="button" id="create-invitation">Пригласить ученика</button><div id="invite-result" hidden><label for="invitation-url" class="field-label">Одноразовая ссылка на 7 дней</label><input id="invitation-url" readonly><button class="secondary-button" id="copy-invitation" type="button">Скопировать ссылку</button></div><p class="message" id="invite-message" role="status" hidden></p></div></section></div>
   </main>
 
   <footer class="footer"><span>© <span id="year">2026</span> connexion</span><span>Учиться. Встречаться. Быть на связи.</span><button class="quiet-button" type="button" id="privacy-open">Конфиденциальность</button></footer>

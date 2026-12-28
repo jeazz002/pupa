@@ -1,5 +1,5 @@
 export const statusLabels = {
-  pending: "Не выполнено",
+  pending: "К выполнению",
   submitted: "На проверке",
   reviewed: "Проверено",
   overdue: "Просрочено",

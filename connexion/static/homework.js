@@ -60,6 +60,10 @@ function lessonLabel(lesson) {
   return `${lesson.subject} · ${lesson.student_name} · ${date} ${lesson.time.slice(0, 5)}`;
 }
 
+const listDate = new Intl.DateTimeFormat("ru-RU", {
+  day: "numeric", month: "long", hour: "2-digit", minute: "2-digit",
+});
+
 function renderList() {
   const student = find("#student-filter").value;
   const status = find("#status-filter").value;
@@ -73,10 +77,10 @@ function renderList() {
   list.replaceChildren(...rows.map((item) => {
     const row = find("#homework-row").content.cloneNode(true);
     const lesson = lessons.get(item.lesson_id);
-    row.querySelector(".homework-lesson").textContent = lesson ? lessonLabel(lesson) : "Занятие №" + item.lesson_id;
+    row.querySelector(".homework-lesson").textContent = lesson ? [lesson.subject, teacher && lesson.student_name].filter(Boolean).join(" · ") : "Занятие №" + item.lesson_id;
     row.querySelector("h3").textContent = item.title;
     row.querySelector(".homework-deadline").textContent =
-      "Сдать до " + deadlineFormat.format(new Date(item.deadline));
+      "До " + listDate.format(new Date(item.deadline));
     showState(row.querySelector(".homework-state"), item.status);
     const details = row.querySelector("button");
     details.dataset.homeworkId = item.id;
@@ -103,7 +107,7 @@ function renderDetails() {
   const lesson = lessons.get(item.lesson_id);
   find("#homework-detail-title").textContent = item.title;
   find("#homework-detail-meta").textContent =
-    lesson ? lessonLabel(lesson) : "Занятие №" + item.lesson_id;
+    lesson ? [lesson.subject, teacher && lesson.student_name].filter(Boolean).join(" · ") : "Занятие №" + item.lesson_id;
   find("#due").textContent = deadlineFormat.format(new Date(item.deadline));
   find("#homework-detail-description").textContent = item.description;
   showState(find("#homework-detail-state"), item.status);

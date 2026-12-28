@@ -1,0 +1,88 @@
+body:has(#account-screen[hidden]) .site-header,
+body:has(#account-screen:not([hidden])) .topbar { display:none }
+html { scrollbar-gutter:stable }
+.site-header { border-bottom:1px solid #252526 }
+.site-header .header-content {
+ display:flex; align-items:center; flex-wrap:wrap; gap:8px;
+ max-width:1440px; margin:auto; padding:12px 5%; min-height:80px;
+ font:16px -apple-system,BlinkMacSystemFont,sans-serif;
+}
+.site-header .brand { display:flex; align-items:center; gap:9px; font-size:26px; font-weight:600; letter-spacing:-1px }
+.site-header nav { display:flex; margin-left:auto; gap:6px; flex-wrap:wrap }
+.site-header nav a {
+ display:inline-flex; align-items:center; min-height:40px; padding:0 16px;
+ background:#1c1c1e; color:#ccc; border-radius:99px; text-decoration:none; font-weight:500;
+}
+.site-header nav a:hover { background:#29292c }
+.site-header nav a[aria-current] { background:#353538; color:white; box-shadow:inset 0 0 0 1px #505054 }
+@media(max-width:800px){
+ .site-header nav { width:100%; justify-content:center }
+ .site-header nav a { font-size:14px; padding:0 10px }
+ .site-header .header-content { justify-content:center; padding:10px }
+}
+@media(max-width:470px){
+ .site-header nav { display:grid; grid-template-columns:2fr 3fr }
+ .site-header nav a { justify-content:center }
+}
+
+/* Общий вид фильтров и полей выбора внутри диалогов. */
+body select {
+  color-scheme: dark;
+  color: #eee;
+  background-color: #1d1d20;
+  border: 1px solid #424246;
+  border-radius: 22px;
+  font: inherit;
+  padding: 10px 38px 10px 16px;
+  min-height: 44px;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+body select:enabled:hover { border-color: #717176 }
+body select:focus-visible { outline: 2px solid #aaaab2; outline-offset: 2px }
+@supports (appearance: base-select) {
+  body select, select::picker(select) { appearance: base-select }
+  body select { background-image: none; padding-right: 16px }
+  select::picker-icon { color: #bababe }
+  select::picker(select) { margin-block: 6px }
+  select option::checkmark { order: 1; margin-left: auto }
+}
+.choice-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+}
+:is(.choice-menu, select::picker(select)) {
+  color-scheme: dark;
+  background: #19191c;
+  border: 1px solid #39393e;
+  border-radius: 18px;
+  padding: 6px;
+  max-height: min(340px, 45dvh);
+  overflow: auto;
+  box-shadow: 0 12px 36px #0008;
+}
+.choice-menu button, select option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 13px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #d6d6da;
+  font: 500 15px/1.4 -apple-system, BlinkMacSystemFont, sans-serif;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.choice-menu [aria-pressed=true], select option:checked { background: #303035; color: white }
+.choice-menu [aria-pressed=true]::after { content: "✓"; margin-left: auto }
+.choice-menu button:is(:hover,:focus-visible), select option:is(:hover,:focus-visible) {
+  background: #39393f;
+  color: white;
+}

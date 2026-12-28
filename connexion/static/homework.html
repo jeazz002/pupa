@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="/static/homework.css">
     <link rel="stylesheet" href="/static/workspace.css">
     <script type="module" src="/static/homework.js"></script>
-  </head>
+  <link rel="stylesheet" href="/static/bar.css"><script defer src="/static/bar.js"></script></head>
   <body>
     <header class="site-header"></header>
 
@@ -16,13 +16,14 @@
       <div class="schedule-heading homework-heading">
         <h1 id="homework-heading" tabindex="-1">Домашние задания</h1>
         <button class="primary-button tutor" id="add-task">+ Новое задание</button>
+
+          <div class="homework-filters">
+            <label class="tutor"><select aria-label="Ученик" id="student-filter"><option value="">Все ученики</option></select></label>
+            <label><select aria-label="Статус" id="status-filter"><option value="">Все статусы</option></select></label>
+          </div>
       </div>
       <div class="schedule-layout" id="homework-layout">
         <section class="card" aria-labelledby="homework-heading">
-          <div class="homework-filters">
-            <label class="tutor">Ученик<select id="student-filter"><option value="">Все ученики</option></select></label>
-            <label>Статус<select id="status-filter"><option value="">Все статусы</option></select></label>
-          </div>
           <p id="homework-list-status" class="muted" role="status">Загружаем задания…</p>
           <p id="homework-list-error" class="error" role="alert" hidden></p>
           <button class="secondary-button retry-homework" id="retry-homework" type="button" hidden>Повторить загрузку</button>
@@ -67,7 +68,7 @@
           <p class="muted homework-deadline"></p>
           <p class="homework-state"></p>
         </div>
-        <button type="button" class="details-button">Подробнее</button>
+        <button type="button" class="details-button">›</button>
       </li>
     </template>
 
